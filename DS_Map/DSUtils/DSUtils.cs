@@ -17,7 +17,7 @@ using static DSPRE.RomInfo;
 
 namespace DSPRE {
     public static class DSUtils {
-
+        
         public const int ERR_OVERLAY_NOTFOUND = -1;
         public const int ERR_OVERLAY_ALREADY_UNCOMPRESSED = -2;
 
@@ -463,6 +463,8 @@ namespace DSPRE {
             // Check if the folder contains a config.yaml file
             string configPath = Path.Combine(folderPath, "config.yaml");
             string headerPath = Path.Combine(folderPath, "header.bin");
+            // for now, let's check for a superficial structure (top-level folders) + 
+            // a necessary structure (the folders/files we directly edit). 
             if (File.Exists(configPath))
             {
                 return 0; // This is a dsrom folder
@@ -474,6 +476,58 @@ namespace DSPRE {
 
             return -1; // Not a valid dsrom or ndstool folder
 
+        }
+
+        /// <summary>
+        /// Determines if the given folder is a valid pokeplatinum decomp.
+        /// </summary>
+        /// <remarks>This method evaluates the validity of the top-level folder structure against that of commit 79f40c4.
+        /// It is not guaranteed that it will work for different commits at present.
+        /// Since it only checks the top-level structure for now, it may erroneously 
+        /// declare a forked repo with missing subfolders and files missing as valid. 
+        /// Validating the entire tree for pokeplatinum and other pret decompilations is left as future work.
+        /// Keeping this validity check up-to-date for future commit versions is also left as future work.</remarks>
+        /// <param name="folderPath">The path to the folder to be checked. Must be a valid directory path.</param>
+        /// <returns>Returns true if the folder contains subfolders asm, build, generated, include, lib, meson, platinum.us,
+        /// res, src, subprojects and tools. Must also contain top-level files .clang-format, .clang-format-ignore, 
+        /// .clang-format-include, Makefile, meson.build, meson.options and replace.sh. Returns false if any of these are missing. </returns>
+        public static bool ValidateDecompFolderStructure(string folderPath)
+        {
+            if (!Directory.Exists(folderPath))
+                return false;
+
+            // Check if the folder contains a config.yaml file
+            string configPath = Path.Combine(folderPath, "config.yaml");
+            string headerPath = Path.Combine(folderPath, "header.bin");
+            // for now, let's check for a superficial structure (top-level folders) + 
+            // a necessary structure (the folders/files we directly edit). 
+            List<string> folderPaths = new List<string>
+            {
+                Path.Combine(folderPath, "asm"),
+                Path.Combine(folderPath, "build"),
+                Path.Combine(folderPath, "generated"),
+                Path.Combine(folderPath, "include"),
+                Path.Combine(folderPath, "lib"),
+                Path.Combine(folderPath, "meson"),
+                Path.Combine(folderPath, "platinum.us"),
+                Path.Combine(folderPath, "res"),
+                Path.Combine(folderPath, "src"),
+                Path.Combine(folderPath, "subprojects"),
+                Path.Combine(folderPath, "tools")
+            };
+
+            List<string> filePaths = new List<string>
+            {
+                Path.Combine(folderPath, ".clang-format"),
+                Path.Combine(folderPath, ".clang-format-ignore"),
+                Path.Combine(folderPath, ".clang-format-include"),
+                Path.Combine(folderPath, "Makefile"),
+                Path.Combine(folderPath, "meson.build"),
+                Path.Combine(folderPath, "meson.options"),
+                Path.Combine(folderPath, "replace.sh")
+            };
+
+            return folderPaths.All(Directory.Exists) && filePaths.All(File.Exists);
         }
 
         /// <summary>

@@ -11,7 +11,10 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
+using static DSPRE.DecompMapMatrix;
 using static Tao.Platform.Windows.Winmm;
+using System.Net;
 
 namespace DSPRE.Editors
 {
@@ -74,7 +77,7 @@ namespace DSPRE.Editors
 
         #region Matrix Editor
 
-        public GameMatrix currentMatrix;
+        public DecompMapMatrix currentMatrix;
 
         #region Subroutines
         private void ClearMatrixTables()
@@ -88,9 +91,9 @@ namespace DSPRE.Editors
             matrixTabControl.TabPages.Remove(headersTabPage);
             matrixTabControl.TabPages.Remove(heightsTabPage);
         }
-        private (Color background, Color foreground) FormatMapCell(uint cellValue)
+        private (Color background, Color foreground) FormatMapCell(int cellValue)
         {
-            foreach (KeyValuePair<List<uint>, (Color background, Color foreground)> entry in _parent.romInfo.MapCellsColorDictionary)
+            foreach (KeyValuePair<List<int>, (Color background, Color foreground)> entry in _parent.decompInfo.MapCellsColorDictionary)
             {
                 if (entry.Key.Contains(cellValue))
                     return entry.Value;
@@ -141,9 +144,9 @@ namespace DSPRE.Editors
             {
                 for (int j = 0; j < currentMatrix.width; j++)
                 {
-                    headersGridView.Rows[i].Cells[j].Value = currentMatrix.headers[i, j];
-                    heightsGridView.Rows[i].Cells[j].Value = currentMatrix.altitudes[i, j];
-                    mapFilesGridView.Rows[i].Cells[j].Value = currentMatrix.maps[i, j];
+                    headersGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owHeaderId;
+                    heightsGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owAltitude;
+                    mapFilesGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owMapId;
                 }
             }
 
@@ -167,24 +170,25 @@ namespace DSPRE.Editors
             Helpers.statusLabelMessage("Setting up Matrix Editor...");
             Update();
 
-            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.matrices });
+            //DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.matrices });
 
             Helpers.DisableHandlers();
 
             /* Add matrix entries to ComboBox */
             selectMatrixComboBox.Items.Clear();
-            selectMatrixComboBox.Items.Add("Matrix 0 - Main");
-            for (int i = 1; i < _parent.romInfo.GetMatrixCount(); i++)
+            selectMatrixComboBox.Items.Add(_parent.decompInfo.Matrices[0].matrixId);
+            for (int i = 1; i < _parent.decompInfo.GetMatrixCount(); i++)
             {
-                selectMatrixComboBox.Items.Add(new GameMatrix(i));
+                string matrixId = _parent.decompInfo.Matrices[i].matrixId;
+                selectMatrixComboBox.Items.Add(matrixId);
             }
 
             if (!ReadColorTable(SettingsManager.Settings.lastColorTablePath, silent: true))
             {
                 AppLogger.Error($"Failed to load color table at path \"{SettingsManager.Settings.lastColorTablePath}\". Default will be used instead.");
-                _parent.romInfo.ResetMapCellsColorDictionary();
+                _parent.decompInfo.ResetMapCellsColorDictionary();
             }
-            RomInfo.SetupSpawnSettings();
+            //RomInfo.SetupSpawnSettings();
 
             Helpers.EnableHandlers();
             selectMatrixComboBox.SelectedIndex = 0;
@@ -224,15 +228,19 @@ namespace DSPRE.Editors
         }
         private void exportMatrixButton_Click(object sender, EventArgs e)
         {
-            currentMatrix.SaveToFileExplorePath("Matrix " + selectMatrixComboBox.SelectedIndex);
+            AppLogger.Info("Disabled until further notice");
+            //currentMatrix.SaveToFileExplorePath("Matrix " + selectMatrixComboBox.SelectedIndex);
         }
         private void saveMatrixButton_Click(object sender, EventArgs e)
         {
+            AppLogger.Info("Disabled until further notice");
+            /*
             currentMatrix.SaveToFileDefaultDir(selectMatrixComboBox.SelectedIndex);
             GameMatrix saved = new GameMatrix(selectMatrixComboBox.SelectedIndex);
             selectMatrixComboBox.Items[selectMatrixComboBox.SelectedIndex] = saved.ToString();
             EditorPanels.eventEditor.eventMatrix = saved;
             SetClean();
+            */
         }
         private void headersGridView_SelectionChanged(object sender, EventArgs e)
         {
@@ -278,10 +286,12 @@ namespace DSPRE.Editors
             if (e.RowIndex > -1 && e.ColumnIndex > -1)
             {
                 /* If input is junk, use 0000 as placeholder value */
-                ushort cellValue;
+                // return it to int later!!!
+                string cellValue = headersGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString();
+                /*
                 try
                 {
-                    if (!ushort.TryParse(headersGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString(), out cellValue))
+                    if (!int.TryParse(headersGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString(), out cellValue))
                     {
                         throw new NullReferenceException();
                     }
@@ -290,8 +300,9 @@ namespace DSPRE.Editors
                 {
                     cellValue = 0;
                 }
+                */
                 /* Change value in matrix object */
-                currentMatrix.headers[e.RowIndex, e.ColumnIndex] = cellValue;
+                currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owHeaderId = cellValue;
                 SetDirty();
             }
         }
@@ -340,12 +351,14 @@ namespace DSPRE.Editors
                 catch { }
 
                 /* Change value in matrix object */
-                currentMatrix.altitudes[e.RowIndex, e.ColumnIndex] = cellValue;
+                currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owAltitude = cellValue;
                 SetDirty();
             }
         }
         private void widthUpDown_ValueChanged(object sender, EventArgs e)
         {
+            AppLogger.Info("Disabled until later");
+            return;
             if (Helpers.HandlersDisabled)
             {
                 return;
@@ -386,12 +399,14 @@ namespace DSPRE.Editors
             }
 
             /* Modify matrix object */
-            currentMatrix.ResizeMatrix((int)heightUpDown.Value, (int)widthUpDown.Value);
+            //currentMatrix.ResizeMatrix((int)heightUpDown.Value, (int)widthUpDown.Value);
             SetDirty();
             Helpers.EnableHandlers();
         }
         private void heightUpDown_ValueChanged(object sender, EventArgs e)
         {
+            AppLogger.Info("Disabled until later");
+            return;
             if (Helpers.HandlersDisabled)
             {
                 return;
@@ -431,7 +446,7 @@ namespace DSPRE.Editors
             }
 
             /* Modify matrix object */
-            currentMatrix.ResizeMatrix((int)heightUpDown.Value, (int)widthUpDown.Value);
+            //currentMatrix.ResizeMatrix((int)heightUpDown.Value, (int)widthUpDown.Value);
             Helpers.EnableHandlers();
         }
         private void heightsGridView_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -468,6 +483,8 @@ namespace DSPRE.Editors
         }
         private void importMatrixButton_Click(object sender, EventArgs e)
         {
+            AppLogger.Info("Disabled until later");
+            return;
             /* Prompt user to select .mtx file */
             if (selectMatrixComboBox.SelectedIndex == 0)
             {
@@ -491,7 +508,7 @@ namespace DSPRE.Editors
             }
 
             /* Update matrix object in memory */
-            currentMatrix = new GameMatrix(new FileStream(importMatrix.FileName, FileMode.Open));
+            //currentMatrix = new GameMatrix(new FileStream(importMatrix.FileName, FileMode.Open));
 
             /* Refresh DataGridView tables */
             ClearMatrixTables();
@@ -499,7 +516,7 @@ namespace DSPRE.Editors
 
             /* Setup matrix editor controls */
             Helpers.DisableHandlers();
-            matrixNameTextBox.Text = currentMatrix.name;
+            matrixNameTextBox.Text = currentMatrix.matrixName;
             widthUpDown.Value = currentMatrix.width;
             heightUpDown.Value = currentMatrix.height;
             Helpers.EnableHandlers();
@@ -520,15 +537,15 @@ namespace DSPRE.Editors
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0)
             {
                 /* If input is junk, use '\' (FF FF) as placeholder value */
-                ushort cellValue = GameMatrix.EMPTY;
+                int cellValue = DecompMapMatrix.MatrixItem.EMPTY;
                 try
                 {
-                    cellValue = ushort.Parse(mapFilesGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString());
+                    cellValue = int.Parse(mapFilesGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString());
                 }
                 catch { }
 
                 /* Change value in matrix object */
-                currentMatrix.maps[e.RowIndex, e.ColumnIndex] = cellValue;
+                currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId = cellValue;
                 SetDirty();
             }
         }
@@ -537,11 +554,11 @@ namespace DSPRE.Editors
             Helpers.DisableHandlers();
 
             /* Format table cells corresponding to border maps or void */
-            ushort colorValue = GameMatrix.EMPTY;
+            int colorValue = DecompMapMatrix.MatrixItem.EMPTY;
             try
             {
                 if (mapFilesGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value == null) return;
-                colorValue = ushort.Parse(mapFilesGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString());
+                colorValue = int.Parse(mapFilesGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString());
             }
             catch { }
 
@@ -549,7 +566,7 @@ namespace DSPRE.Editors
             e.CellStyle.BackColor = cellColors.backColor;
             e.CellStyle.ForeColor = cellColors.foreColor;
 
-            if (colorValue == GameMatrix.EMPTY)
+            if (colorValue == DecompMapMatrix.MatrixItem.EMPTY)
                 e.Value = '-';
 
             Helpers.EnableHandlers();
@@ -560,7 +577,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentMatrix.name = matrixNameTextBox.Text;
+            currentMatrix.matrixName = matrixNameTextBox.Text;
         }
         private void removeHeadersButton_Click(object sender, EventArgs e)
         {
@@ -580,7 +597,7 @@ namespace DSPRE.Editors
                 if (d.Equals(DialogResult.Yes))
                 {
                     /* Delete matrix file */
-                    int matrixToDelete = _parent.romInfo.GetMatrixCount() - 1;
+                    int matrixToDelete = _parent.decompInfo.GetMatrixCount() - 1;
 
                     string matrixPath = RomInfo.gameDirs[DirNames.matrices].unpackedDir + "\\" + matrixToDelete.ToString("D4");
                     File.Delete(matrixPath);
@@ -678,21 +695,22 @@ namespace DSPRE.Editors
             {
                 // User cancelled - revert selection
                 Helpers.DisableHandlers();
-                if (currentMatrix != null && currentMatrix.id.HasValue)
+                if (currentMatrix != null)
                 {
-                    selectMatrixComboBox.SelectedIndex = currentMatrix.id.Value;
+                    int index = selectMatrixComboBox.FindString(currentMatrix.matrixId);
+                    selectMatrixComboBox.SelectedIndex = index;
                 }
                 Helpers.EnableHandlers();
                 return;
             }
 
             ClearMatrixTables();
-            currentMatrix = new GameMatrix(selectMatrixComboBox.SelectedIndex);
+            currentMatrix = _parent.decompInfo.Matrices[selectMatrixComboBox.SelectedIndex];
             GenerateMatrixTables();
 
             /* Setup matrix editor controls */
             Helpers.DisableHandlers();
-            matrixNameTextBox.Text = currentMatrix.name;
+            matrixNameTextBox.Text = currentMatrix.matrixName;
             widthUpDown.Value = currentMatrix.width;
             heightUpDown.Value = currentMatrix.height;
             Helpers.EnableHandlers();
@@ -739,7 +757,7 @@ namespace DSPRE.Editors
                 const string dashSeparator = "-";
                 string problematicSegment = "incomplete line";
 
-                Dictionary<List<uint>, (Color background, Color foreground)> colorsDict = new Dictionary<List<uint>, (Color background, Color foreground)>();
+                Dictionary<List<int>, (Color background, Color foreground)> colorsDict = new Dictionary<List<int>, (Color background, Color foreground)>();
                 List<string> linesWithErrors = new List<string>();
 
                 for (int i = 0; i < fileTableContent.Length; i++)
@@ -758,7 +776,7 @@ namespace DSPRE.Editors
                             }
                             j++;
 
-                            List<uint> mapList = new List<uint>();
+                            List<int> mapList = new List<int>();
                             while (!lineParts[j].Equals(dashSeparator))
                             {
 
@@ -766,18 +784,18 @@ namespace DSPRE.Editors
                                 {
                                     j++;
                                 }
-                                uint firstValue = uint.Parse(lineParts[j++]);
+                                int firstValue = int.Parse(lineParts[j++]);
                                 mapList.Add(firstValue);
 
                                 if (lineParts[j].Equals("to"))
                                 {
                                     j++;
-                                    uint finalValue = uint.Parse(lineParts[j++]);
+                                    int finalValue = int.Parse(lineParts[j++]);
                                     //Add all numbers ranging from maplist[0] to finalValue
                                     if (firstValue > finalValue)
                                         Swap(ref firstValue, ref finalValue);
 
-                                    for (uint k = firstValue + 1; k <= finalValue; k++)
+                                    for (int k = firstValue + 1; k <= finalValue; k++)
                                     {
                                         mapList.Add(k);
                                     }
@@ -828,7 +846,7 @@ namespace DSPRE.Editors
                         }
                     }
                 }
-                colorsDict.Add(new List<uint> { GameMatrix.EMPTY }, (Color.Black, Color.White));
+                colorsDict.Add(new List<int> { DecompMapMatrix.MatrixItem.EMPTY }, (Color.Black, Color.White));
 
                 string errorMsg = "";
                 MessageBoxIcon iconType = MessageBoxIcon.Information;
@@ -847,7 +865,7 @@ namespace DSPRE.Editors
                         iconType = MessageBoxIcon.Warning;
                     }
                 }
-                _parent.romInfo.MapCellsColorDictionary = colorsDict;
+                _parent.decompInfo.MapCellsColorDictionary = colorsDict;
                 ClearMatrixTables();
                 GenerateMatrixTables();
 
@@ -869,15 +887,15 @@ namespace DSPRE.Editors
             }
         }
 
-        public void Swap(ref uint a, ref uint b)
+        public void Swap(ref int a, ref int b)
         {
-            uint temp = a;
+            int temp = a;
             a = b;
             b = temp;
         }
         private void resetColorTableButton_Click(object sender, EventArgs e)
         {
-            _parent.romInfo.ResetMapCellsColorDictionary();
+            _parent.decompInfo.ResetMapCellsColorDictionary();
             ClearMatrixTables();
             GenerateMatrixTables();
 
@@ -909,9 +927,11 @@ namespace DSPRE.Editors
 
         private void mapFilesGridView_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
+            AppLogger.Info("This feature is disabled for now.");
+            return;
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0)
             {
-                if (currentMatrix.maps[e.RowIndex, e.ColumnIndex] == GameMatrix.EMPTY)
+                if (currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId == GameMatrix.EMPTY)
                 {
                     MessageBox.Show("You can't load an empty map.\nSelect a valid map and try again.\n\n" +
                         "If you only meant to change the value of this cell, wait some time between one mouse click and the other.\n" +
@@ -922,8 +942,8 @@ namespace DSPRE.Editors
 
                 EditorPanels.mapEditor.SetupMapEditor(_parent);
 
-                int mapCount = _parent.romInfo.GetMapCount();
-                if (currentMatrix.maps[e.RowIndex, e.ColumnIndex] >= mapCount)
+                int mapCount = _parent.decompInfo.GetMapCount();
+                if (currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId >= mapCount)
                 {
                     MessageBox.Show("This matrix cell points to a map file that doesn't exist.",
                         "There " + ((mapCount > 1) ? "are only " + mapCount + " map files." : "is only 1 map file."), MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -934,7 +954,7 @@ namespace DSPRE.Editors
                 ushort headerID = 0;
                 if (currentMatrix.hasHeadersSection)
                 {
-                    headerID = currentMatrix.headers[e.RowIndex, e.ColumnIndex];
+                    //headerID = currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owHeaderId;
                 }
                 else
                 {
@@ -1050,7 +1070,7 @@ namespace DSPRE.Editors
                 Helpers.DisableHandlers();
 
                 AreaData areaData = new AreaData(h.areaDataID);
-                EditorPanels.mapEditor.selectMapComboBox.SelectedIndex = currentMatrix.maps[e.RowIndex, e.ColumnIndex];
+                EditorPanels.mapEditor.selectMapComboBox.SelectedIndex = currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId;
                 EditorPanels.mapEditor.mapTextureComboBox.SelectedIndex = areaData.mapTileset + 1;
                 EditorPanels.mapEditor.buildTextureComboBox.SelectedIndex = areaData.buildingsTileset + 1;
                 _parent.mainTabControl.SelectedTab = EditorPanels.mapEditorTabPage;

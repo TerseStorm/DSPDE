@@ -593,6 +593,8 @@
       <DependentUpon>BuildingEditor.cs</DependentUpon>
     </Compile>
     <Compile Include="RomInfo.cs" />
+    <Compile Include="DecompInfo.cs" />
+    <Compile Include="DecompMapMatrix.cs" />
     <Compile Include="TrainerGraphicsLayout.cs" />
     <Compile Include="CommonScriptId.cs" />
     <Compile Include="ROMFiles\ScriptCommand.cs" />

@@ -20,7 +20,7 @@ namespace DSPRE.ROMFiles {
    -------------------------------------------------------------------------------------- */
 
     /// <summary>
-    /// Class to store map matrix data from Pokémon NDS games
+    /// Class to store map matrix data from Pokï¿½mon NDS games
     /// </summary>
     public class GameMatrix: RomFile {
         #region Fields (8)

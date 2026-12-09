@@ -675,6 +675,7 @@
             // 
             // openROMToolStripMenuItem
             // 
+            this.openROMToolStripMenuItem.Visible = false;
             this.openROMToolStripMenuItem.Image = global::DSPRE.Properties.Resources.open_rom;
             this.openROMToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
             this.openROMToolStripMenuItem.Name = "openROMToolStripMenuItem";
@@ -689,11 +690,12 @@
             this.openFolderToolStripMenuItem.Name = "openFolderToolStripMenuItem";
             this.openFolderToolStripMenuItem.ShortcutKeys = ((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.O)));
             this.openFolderToolStripMenuItem.Size = new System.Drawing.Size(233, 38);
-            this.openFolderToolStripMenuItem.Text = "Open Folder";
-            this.openFolderToolStripMenuItem.Click += new System.EventHandler(this.readDataFromFolderButton_Click);
+            this.openFolderToolStripMenuItem.Text = "Open Decomp Folder";
+            this.openFolderToolStripMenuItem.Click += new System.EventHandler(this.loadDecompButton_click);
             // 
             // saveROMToolStripMenuItem
             // 
+            this.saveROMToolStripMenuItem.Visible = false;
             this.saveROMToolStripMenuItem.Enabled = false;
             this.saveROMToolStripMenuItem.Image = global::DSPRE.Properties.Resources.save_rom;
             this.saveROMToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
@@ -1220,9 +1222,9 @@
             this.readDataFromFolderButton.Margin = new System.Windows.Forms.Padding(0, 6, 0, 2);
             this.readDataFromFolderButton.Name = "readDataFromFolderButton";
             this.readDataFromFolderButton.Size = new System.Drawing.Size(36, 36);
-            this.readDataFromFolderButton.Text = "Open Extracted Data";
-            this.readDataFromFolderButton.ToolTipText = "Open Extracted Data";
-            this.readDataFromFolderButton.Click += new System.EventHandler(this.readDataFromFolderButton_Click);
+            this.readDataFromFolderButton.Text = "Open Decomp Folder";
+            this.readDataFromFolderButton.ToolTipText = "Open Decomp Folder";
+            this.readDataFromFolderButton.Click += new System.EventHandler(this.loadDecompButton_click);
             // 
             // saveRomButton
             // 
@@ -1275,6 +1277,7 @@
             // 
             // buildNarcFromFolderToolStripButton
             // 
+            this.buildNarcFromFolderToolStripButton.Visible = false;
             this.buildNarcFromFolderToolStripButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.buildNarcFromFolderToolStripButton.Image = global::DSPRE.Properties.Resources.folderToNarcIcon;
             this.buildNarcFromFolderToolStripButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
@@ -1287,6 +1290,7 @@
             // 
             // unpackNARCtoFolderToolStripButton
             // 
+            this.unpackNARCtoFolderToolStripButton.Visible = false;
             this.unpackNARCtoFolderToolStripButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.unpackNARCtoFolderToolStripButton.Image = global::DSPRE.Properties.Resources.narcToFolderIcon;
             this.unpackNARCtoFolderToolStripButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;

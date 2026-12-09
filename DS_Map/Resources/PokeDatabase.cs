@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompMapMatrix;
 
 namespace DSPRE.Resources {
     public static class PokeDatabase {
@@ -1501,26 +1502,26 @@ namespace DSPRE.Resources {
             };
             public static class MatrixCellColors {
                 /* Initialize dictionary of colors corresponding to border maps in the matrix editor */
-                public static Dictionary<List<uint>, (Color back, Color fore)> DPPtmatrixColorsDict = new Dictionary<List<uint>, (Color back, Color fore)> {
-                    [new List<uint> { 173, 176, 177, 179 }] = (Color.ForestGreen, Color.White),
-                    [new List<uint> { 174 }] = (Color.SteelBlue, Color.White),
-                    [new List<uint> { 175 }] = (Color.Sienna, Color.White),
-                    [new List<uint> { 178 }] = (Color.PowderBlue, Color.Black),
-                    [new List<uint> { GameMatrix.EMPTY }] = (Color.Black, Color.White)
+                public static Dictionary<List<int>, (Color back, Color fore)> DPPtmatrixColorsDict = new Dictionary<List<int>, (Color back, Color fore)> {
+                    [new List<int> { 173, 176, 177, 179 }] = (Color.ForestGreen, Color.White),
+                    [new List<int> { 174 }] = (Color.SteelBlue, Color.White),
+                    [new List<int> { 175 }] = (Color.Sienna, Color.White),
+                    [new List<int> { 178 }] = (Color.PowderBlue, Color.Black),
+                    [new List<int> { DecompMapMatrix.MatrixItem.EMPTY }] = (Color.Black, Color.White)
                 };
-                public static Dictionary<List<uint>, (Color back, Color fore)> HGSSmatrixColorsDict = new Dictionary<List<uint>, (Color back, Color fore)> {
-                    [new List<uint> { 208 }] = (Color.ForestGreen, Color.White),
-                    [new List<uint> { 209 }] = (Color.SteelBlue, Color.White),
-                    [new List<uint> { 210 }] = (Color.Sienna, Color.White),
-                    [new List<uint> { GameMatrix.EMPTY }] = (Color.Black, Color.White)
+                public static Dictionary<List<int>, (Color back, Color fore)> HGSSmatrixColorsDict = new Dictionary<List<int>, (Color back, Color fore)> {
+                    [new List<int> { 208 }] = (Color.ForestGreen, Color.White),
+                    [new List<int> { 209 }] = (Color.SteelBlue, Color.White),
+                    [new List<int> { 210 }] = (Color.Sienna, Color.White),
+                    [new List<int> { DecompMapMatrix.MatrixItem.EMPTY }] = (Color.Black, Color.White)
                 };
-                public static Dictionary<List<uint>, (Color back, Color fore)> GenericMatrixColorsDict = new Dictionary<List<uint>, (Color back, Color fore)> {
-                    [new List<uint> { 203 }] = (Color.FromArgb(80, 200, 16), Color.White),
-                    [new List<uint> { 204, 209 }] = (Color.SteelBlue, Color.White),
-                    [new List<uint> { 205, 206 }] = (Color.DarkGreen, Color.White),
-                    [new List<uint> { 207, 208 }] = (Color.ForestGreen, Color.White),
-                    [new List<uint> { 210 }] = (Color.Sienna, Color.White),
-                    [new List<uint> { GameMatrix.EMPTY }] = (Color.Black, Color.White)
+                public static Dictionary<List<int>, (Color back, Color fore)> GenericMatrixColorsDict = new Dictionary<List<int>, (Color back, Color fore)> {
+                    [new List<int> { 203 }] = (Color.FromArgb(80, 200, 16), Color.White),
+                    [new List<int> { 204, 209 }] = (Color.SteelBlue, Color.White),
+                    [new List<int> { 205, 206 }] = (Color.DarkGreen, Color.White),
+                    [new List<int> { 207, 208 }] = (Color.ForestGreen, Color.White),
+                    [new List<int> { 210 }] = (Color.Sienna, Color.White),
+                    [new List<int> { DecompMapMatrix.MatrixItem.EMPTY }] = (Color.Black, Color.White)
                 };
             }
             public static class AreaPics {

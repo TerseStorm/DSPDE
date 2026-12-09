@@ -156,7 +156,7 @@ namespace DSPRE
 
         public static int cameraSize { get; private set; }
 
-        public Dictionary<List<uint>, (Color background, Color foreground)> MapCellsColorDictionary;
+        public Dictionary<List<int>, (Color background, Color foreground)> MapCellsColorDictionary;
         public static SortedDictionary<uint, (uint spriteID, ushort properties)> OverworldTable { get; private set; }
         public static uint[] overworldTableKeys { get; private set; }
         public static Dictionary<uint, string> ow3DSpriteDict { get; private set; }

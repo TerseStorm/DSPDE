@@ -18,6 +18,7 @@ using System.Windows.Forms;
 using static DSPRE.EditorPanels;
 using static DSPRE.Helpers;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
 namespace DSPRE
 {
 
@@ -65,7 +66,7 @@ namespace DSPRE
             WireEditorsPopout();
 
             SetMenuLayout((LayoutStyle) SettingsManager.Settings.menuLayout); //Read user settings for menu layout
-            Text = "DS Pokémon Rom Editor Reloaded " + GetDSPREVersion();
+            Text = "DS Pokémon Decomp Editor " + GetDSPREVersion();
 
             string romFolder = SettingsManager.Settings.openDefaultRom;
             if (romFolder != string.Empty)
@@ -109,6 +110,7 @@ namespace DSPRE
         public static string gameCode;
         public static byte revisionByte;
         public RomInfo romInfo;
+        public DecompInfo decompInfo;
         public Dictionary<ushort /*evFile*/, ushort /*header*/> eventToHeader = new Dictionary<ushort, ushort>();
         public Dictionary<ushort /*scriptFile*/, List<ushort> /*headers*/> scriptToHeaders = new Dictionary<ushort, List<ushort>>();
         public HashSet<int> levelScriptFileIDs = new HashSet<int>();
@@ -455,23 +457,23 @@ namespace DSPRE
                 case LayoutStyle.Essential:
 
                     // File Menu Buttons
-                    loadRomButton.Visible = true;
+                    loadRomButton.Visible = false;
                     readDataFromFolderButton.Visible = true;
-                    saveRomButton.Visible = true;
+                    saveRomButton.Visible = false;
                     separator_AfterOpenSave.Visible = true;
 
                     // Narc and Building Narc buttons
-                    unpackAllButton.Visible = true;
-                    updateMapNarcsButton.Visible = true;
-                    separator_afterFolderUnpackers.Visible = true;
+                    unpackAllButton.Visible = false;
+                    updateMapNarcsButton.Visible = false;
+                    separator_afterFolderUnpackers.Visible = false;
 
                     // Editor Buttons <- As more buttons are added this should go here
                     buildingEditorButton.Visible = true;
-                    wildEditorButton.Visible = true;
-                    pokemonEditorButton.Visible = true;
-                    moveEditorButton.Visible = true;
-                    itemEditorButton.Visible = true;
-                    tradeEditorButton.Visible = true;
+                    wildEditorButton.Visible = false;
+                    pokemonEditorButton.Visible = false;
+                    moveEditorButton.Visible = false;
+                    itemEditorButton.Visible = false;
+                    tradeEditorButton.Visible = false;
                     separator_afterEditors.Visible = true;
 
                     break;
@@ -1225,6 +1227,29 @@ namespace DSPRE
             }
         }
 
+        private void loadDecompButton_click(object sender, EventArgs e)
+        {
+            // Check for unsaved changes in current project
+            if (!TryCloseCurrentProject())
+            {
+                AppLogger.Info("loadDecompButton_click: User cancelled due to unsaved changes");
+                return;
+            }
+
+            CommonOpenFileDialog decompFolder = new CommonOpenFileDialog
+            {
+                IsFolderPicker = true,
+                Multiselect = false
+            };
+            if (decompFolder.ShowDialog() != CommonFileDialogResult.Ok)
+            {
+                return;
+            }
+
+            string fileName = decompFolder.FileName;
+            loadDecompFromFolder(fileName);
+        }
+
         private void readDataFromFolderButton_Click(object sender, EventArgs e)
         {
             // Check for unsaved changes in current project
@@ -1247,6 +1272,39 @@ namespace DSPRE
             string fileName = romFolder.FileName;
             OpenRomFromFolder(fileName);
 
+        }
+
+        private void loadDecompFromFolder(string decompPath)
+        {
+            AppLogger.Info($"Attempting to open decomp from folder: {decompPath}");
+
+            // Validate path and check for OneDrive
+            if (!ValidateFilePath(decompPath))
+            {
+                AppLogger.Warn("ROM path validation failed. Possibly invalid or on a restricted (OneDrive).");
+                return;
+            }
+
+            DetectAndHandleWSL(decompPath);
+            bool validDecompFolder = DSUtils.ValidateDecompFolderStructure(decompPath);
+            if (!validDecompFolder)
+            {
+                AppLogger.Error("The selected folder does not contain a valid decomp folder structure.");
+                MessageBox.Show("The selected folder does not contain a valid decomp folder structure.", "Invalid Folder", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return; // Invalid folder, abort loading
+            }
+            
+            decompInfo = new DecompInfo(
+                Path.Combine(decompPath, "generated"),
+                Path.Combine(decompPath, "include"),
+                Path.Combine(decompPath, "res"),
+                Path.Combine(decompPath, "src")
+            );
+            MessageBox.Show("Decomp Folder Loaded.");
+            matrixEditor.SetupMatrixEditor(this);
+            mainTabControl.Show();
+            Update();
+            return;
         }
 
         private void OpenRomFromFolder(string romFolderPath)
