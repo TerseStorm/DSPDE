@@ -7,6 +7,8 @@ namespace DSPRE.Editors
   {
     public bool encounterEditorIsReady { get; set; } = false;
 
+    MainProgram _parent;
+
     #region IEditorWithUnsavedChanges Implementation
     public bool HasUnsavedChanges {
       get {
@@ -84,8 +86,10 @@ namespace DSPRE.Editors
       InitializeComponent();
     }
 
-    public void SetupEncountersEditor() {
+    public void SetupEncountersEditor(MainProgram parent) {
             encounterEditorIsReady = true;
+
+            this._parent = parent;
 
             // Configure tabs based on game family
             ConfigureTabsForGameFamily();
@@ -171,7 +175,7 @@ namespace DSPRE.Editors
     private void tabPageHeadbuttEditor_Enter(object sender, System.EventArgs e)
     {
       if (Helpers.HandlersDisabled) return;
-      headbuttEncounterEditor.SetupHeadbuttEncounterEditor();
+      headbuttEncounterEditor.SetupHeadbuttEncounterEditor(_parent);
       headbuttEncounterEditor.makeCurrent();
     }
 

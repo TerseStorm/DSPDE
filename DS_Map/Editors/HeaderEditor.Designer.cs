@@ -706,22 +706,22 @@
             // 
             // nameGroupBox
             // 
-            this.nameGroupBox.Controls.Add(this.internalNameLenLabel);
+            //this.nameGroupBox.Controls.Add(this.internalNameLenLabel);
             this.nameGroupBox.Controls.Add(this.pasteLocationNameButton);
             this.nameGroupBox.Controls.Add(this.copyLocationNameButton);
-            this.nameGroupBox.Controls.Add(this.pasteInternalNameButton);
-            this.nameGroupBox.Controls.Add(this.copyInternalNameButton);
+            //this.nameGroupBox.Controls.Add(this.pasteInternalNameButton);
+            //this.nameGroupBox.Controls.Add(this.copyInternalNameButton);
             this.nameGroupBox.Controls.Add(this.pasteAreaIconButton);
             this.nameGroupBox.Controls.Add(this.copyAreaIconButton);
-            this.nameGroupBox.Controls.Add(this.pasteAreaSettingsButton);
-            this.nameGroupBox.Controls.Add(this.areaSettingsLabel);
-            this.nameGroupBox.Controls.Add(this.copyAreaSettingsButton);
+            //this.nameGroupBox.Controls.Add(this.pasteAreaSettingsButton);
+            //this.nameGroupBox.Controls.Add(this.areaSettingsLabel);
+            //this.nameGroupBox.Controls.Add(this.copyAreaSettingsButton);
             this.nameGroupBox.Controls.Add(this.label3);
-            this.nameGroupBox.Controls.Add(this.label14);
-            this.nameGroupBox.Controls.Add(this.internalNameBox);
+            //this.nameGroupBox.Controls.Add(this.label14);
+            //this.nameGroupBox.Controls.Add(this.internalNameBox);
             this.nameGroupBox.Controls.Add(this.label2);
             this.nameGroupBox.Controls.Add(this.areaIconComboBox);
-            this.nameGroupBox.Controls.Add(this.areaSettingsComboBox);
+            //this.nameGroupBox.Controls.Add(this.areaSettingsComboBox);
             this.nameGroupBox.Controls.Add(this.locationNameComboBox);
             this.nameGroupBox.Location = new System.Drawing.Point(238, 12);
             this.nameGroupBox.Name = "nameGroupBox";
@@ -770,6 +770,7 @@
             this.pasteInternalNameButton.TabIndex = 41;
             this.pasteInternalNameButton.UseVisualStyleBackColor = true;
             this.pasteInternalNameButton.Click += new System.EventHandler(this.pasteInternalNameButton_Click);
+            this.pasteInternalNameButton.Visible = false;
             // 
             // copyInternalNameButton
             // 
@@ -780,12 +781,13 @@
             this.copyInternalNameButton.TabIndex = 40;
             this.copyInternalNameButton.UseVisualStyleBackColor = true;
             this.copyInternalNameButton.Click += new System.EventHandler(this.copyInternalNameButton_Click);
+            this.copyInternalNameButton.Visible = false;
             // 
             // pasteAreaIconButton
             // 
             this.pasteAreaIconButton.Enabled = false;
             this.pasteAreaIconButton.Image = ((System.Drawing.Image)(resources.GetObject("pasteAreaIconButton.Image")));
-            this.pasteAreaIconButton.Location = new System.Drawing.Point(511, 91);
+            this.pasteAreaIconButton.Location = new System.Drawing.Point(215, 91);
             this.pasteAreaIconButton.Name = "pasteAreaIconButton";
             this.pasteAreaIconButton.Size = new System.Drawing.Size(35, 37);
             this.pasteAreaIconButton.TabIndex = 39;
@@ -795,7 +797,7 @@
             // copyAreaIconButton
             // 
             this.copyAreaIconButton.Image = ((System.Drawing.Image)(resources.GetObject("copyAreaIconButton.Image")));
-            this.copyAreaIconButton.Location = new System.Drawing.Point(474, 91);
+            this.copyAreaIconButton.Location = new System.Drawing.Point(178, 91);
             this.copyAreaIconButton.Name = "copyAreaIconButton";
             this.copyAreaIconButton.Size = new System.Drawing.Size(35, 37);
             this.copyAreaIconButton.TabIndex = 38;
@@ -831,6 +833,7 @@
             this.copyAreaSettingsButton.TabIndex = 36;
             this.copyAreaSettingsButton.UseVisualStyleBackColor = true;
             this.copyAreaSettingsButton.Click += new System.EventHandler(this.copyAreaSettingsButton_Click);
+            
             // 
             // label3
             // 
@@ -843,26 +846,30 @@
             // 
             // label14
             // 
+            this.label14.Visible = false;
             this.label14.AutoSize = true;
             this.label14.Location = new System.Drawing.Point(307, 24);
             this.label14.Name = "label14";
             this.label14.Size = new System.Drawing.Size(71, 13);
             this.label14.TabIndex = 27;
             this.label14.Text = "Internal name";
+            this.label14.Visible = false;
             // 
             // internalNameBox
             // 
+            this.internalNameBox.Visible = false;
             this.internalNameBox.Location = new System.Drawing.Point(310, 40);
             this.internalNameBox.MaxLength = 16;
             this.internalNameBox.Name = "internalNameBox";
             this.internalNameBox.Size = new System.Drawing.Size(157, 20);
             this.internalNameBox.TabIndex = 6;
             this.internalNameBox.TextChanged += new System.EventHandler(this.internalNameBox_TextChanged);
+            this.internalNameBox.Visible = false;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(307, 86);
+            this.label2.Location = new System.Drawing.Point(11, 86);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(55, 13);
             this.label2.TabIndex = 4;
@@ -873,7 +880,7 @@
             this.areaIconComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.areaIconComboBox.FormattingEnabled = true;
             this.areaIconComboBox.IntegralHeight = false;
-            this.areaIconComboBox.Location = new System.Drawing.Point(310, 102);
+            this.areaIconComboBox.Location = new System.Drawing.Point(14, 102);
             this.areaIconComboBox.Name = "areaIconComboBox";
             this.areaIconComboBox.Size = new System.Drawing.Size(157, 21);
             this.areaIconComboBox.TabIndex = 3;
@@ -881,6 +888,7 @@
             // 
             // areaSettingsComboBox
             // 
+            this.areaSettingsComboBox.Enabled = false;
             this.areaSettingsComboBox.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.areaSettingsComboBox.FormattingEnabled = true;
             this.areaSettingsComboBox.IntegralHeight = false;
@@ -889,6 +897,7 @@
             this.areaSettingsComboBox.Size = new System.Drawing.Size(157, 21);
             this.areaSettingsComboBox.TabIndex = 1;
             this.areaSettingsComboBox.SelectedIndexChanged += new System.EventHandler(this.areaSettingsComboBox_SelectedIndexChanged);
+            this.areaSettingsComboBox.Visible = false;
             // 
             // locationNameComboBox
             // 
@@ -1150,16 +1159,16 @@
             // 
             // groupBox3
             // 
-            this.groupBox3.Controls.Add(this.pasteLevelScriptsButton);
-            this.groupBox3.Controls.Add(this.copyLevelScriptsButton);
-            this.groupBox3.Controls.Add(this.pasteScriptsButton);
-            this.groupBox3.Controls.Add(this.copyScriptsButton);
-            this.groupBox3.Controls.Add(this.levelScriptUpDown);
-            this.groupBox3.Controls.Add(this.openLevelScriptButton);
-            this.groupBox3.Controls.Add(this.levelScriptLabel);
+            //this.groupBox3.Controls.Add(this.pasteLevelScriptsButton);
+            //this.groupBox3.Controls.Add(this.copyLevelScriptsButton);
+            //this.groupBox3.Controls.Add(this.pasteScriptsButton);
+            //this.groupBox3.Controls.Add(this.copyScriptsButton);
+            //this.groupBox3.Controls.Add(this.levelScriptUpDown);
+            //this.groupBox3.Controls.Add(this.openLevelScriptButton);
+            //this.groupBox3.Controls.Add(this.levelScriptLabel);
             this.groupBox3.Controls.Add(this.openScriptButton);
-            this.groupBox3.Controls.Add(this.scriptLabel);
-            this.groupBox3.Controls.Add(this.scriptFileUpDown);
+            //this.groupBox3.Controls.Add(this.scriptLabel);
+            //this.groupBox3.Controls.Add(this.scriptFileUpDown);
             this.groupBox3.Location = new System.Drawing.Point(238, 310);
             this.groupBox3.Name = "groupBox3";
             this.groupBox3.Size = new System.Drawing.Size(662, 76);
@@ -1243,7 +1252,7 @@
             // 
             // openScriptButton
             // 
-            this.openScriptButton.Location = new System.Drawing.Point(133, 28);
+            this.openScriptButton.Location = new System.Drawing.Point(12, 21);
             this.openScriptButton.Name = "openScriptButton";
             this.openScriptButton.Size = new System.Drawing.Size(79, 40);
             this.openScriptButton.TabIndex = 14;
@@ -1272,6 +1281,7 @@
             this.scriptFileUpDown.Size = new System.Drawing.Size(107, 20);
             this.scriptFileUpDown.TabIndex = 0;
             this.scriptFileUpDown.ValueChanged += new System.EventHandler(this.scriptFileUpDown_ValueChanged);
+            this.scriptFileUpDown.Visible = false;
             // 
             // headerListBox
             // 

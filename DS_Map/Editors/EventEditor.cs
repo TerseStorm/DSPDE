@@ -179,7 +179,7 @@ namespace DSPRE.Editors
         }
         private void centerEventViewOnSelectedEvent_Click(object sender, EventArgs e)
         {
-            if (selectedEvent is null)
+            /* if (selectedEvent is null)
             {
                 MessageBox.Show("You haven't selected any event.", "Nothing to do here", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
@@ -290,6 +290,7 @@ namespace DSPRE.Editors
                     Update();
                 }
             }
+            */
         }
         private void eventPictureBox_MouseMove(object sender, MouseEventArgs e)
         {
@@ -495,7 +496,7 @@ namespace DSPRE.Editors
                 AreaData areaData = new AreaData(areaDataID);
 
                 /* Read map and building models, match them with textures and render them*/
-                eventMapFile = new MapFile((int)mapIndex, RomInfo.gameFamily, discardMoveperms: false);
+                eventMapFile = new MapFile((int)mapIndex, RomInfo.gameFamily, _parent.decompInfo, discardMoveperms: false);
                 Helpers.MW_LoadModelTextures(eventMapFile.mapModel, RomInfo.gameDirs[DirNames.mapTextures].unpackedDir, areaData.mapTileset);
 
                 bool isInteriorMap = false;

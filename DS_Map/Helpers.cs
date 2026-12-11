@@ -49,7 +49,7 @@ namespace DSPRE
 
             try
             {
-                var mgr = new UpdateManager(new GithubSource("https://github.com/DS-Pokemon-Rom-Editor/DSPRE", "", prerelease: false));
+                var mgr = new UpdateManager(new GithubSource("https://github.com/TerseStorm/DSPDE", "", prerelease: false));
                 var newVersion = mgr.CheckForUpdates();
 
                 if (newVersion == null)

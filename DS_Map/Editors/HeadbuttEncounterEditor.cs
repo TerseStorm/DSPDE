@@ -6,12 +6,15 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using static DSPRE.DecompInfo;
 using System.Windows.Forms;
 
 namespace DSPRE.Editors {
     public partial class HeadbuttEncounterEditor : UserControl, IEditorWithUnsavedChanges {
         public bool headbuttEncounterEditorIsReady { get; set; } = false;
         private bool isDirty = false;
+
+        MainProgram _parent;
 
         #region IEditorWithUnsavedChanges Implementation
         public bool HasUnsavedChanges => isDirty;
@@ -63,10 +66,12 @@ namespace DSPRE.Editors {
         }
 
         //TODO: refresh headers list if a header is added
-        public void SetupHeadbuttEncounterEditor(bool force = false) {
+        public void SetupHeadbuttEncounterEditor(MainProgram parent, bool force = false) {
             if (headbuttEncounterEditorIsReady && !force) {
                 return;
             }
+
+            this._parent = parent;
 
             headbuttEncounterEditorIsReady = true;
 
@@ -309,7 +314,7 @@ namespace DSPRE.Editors {
         private void comboBoxMapFile_SelectedIndexChanged(object sender, EventArgs e) {
             HeadbuttEncounterMap map = comboBoxMapFile.SelectedItem as HeadbuttEncounterMap;
             int mapID = gameMatrix.maps[map.y, map.x];
-            this.mapFile = new MapFile(mapID, RomInfo.gameFamily, discardMoveperms: true);
+            this.mapFile = new MapFile(mapID, RomInfo.gameFamily, _parent.decompInfo, discardMoveperms: true);
             this.headbuttEncounterMap = map;
             RenderBackground();
         }

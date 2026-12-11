@@ -998,11 +998,12 @@ namespace DSPRE
         }
         private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            string message = "DS Pokémon ROM Editor Reloaded by AdAstra, Mixone, Kuha, Yako & Kalaay"
-                + Environment.NewLine + "Version " + GetDSPREVersion()
+            string message = "DS Pokémon Decomp Editor by TerseStorm"
+                + Environment.NewLine +  "(Pokémon Emerald DS-Style Icon by EuroBeat)"
                 + Environment.NewLine
-                + Environment.NewLine + "Based on Nømura's DS Pokémon ROM Editor 1.0.4."
-                + Environment.NewLine + "Largely inspired by Markitus95's \"Spiky's DS Map Editor\" (SDSME), from which certain assets were also reused."
+                + Environment.NewLine +  "Based on DS Pokémon ROM Editor Reloaded Version 2.3.5 by AdAstra, Mixone, Kuha, Yako & Kalaay (which is based on Nømura's DS Pokémon ROM Editor 1.0.4.)"
+                + Environment.NewLine
+                + Environment.NewLine + "DSPDE, by way of being based on DSPRE is largely inspired by Markitus95's \"Spiky's DS Map Editor\" (SDSME), from which certain assets were also reused."
                 + Environment.NewLine + "Credits go to Markitus, Ark, Zark, Florian, and everyone else who deserves credit for SDSME."
                 + Environment.NewLine
                 + Environment.NewLine + "Special thanks to Trifindo, Mikelan98, JackHack96, Pleonex and BagBoy."
@@ -1298,10 +1299,12 @@ namespace DSPRE
                 Path.Combine(decompPath, "generated"),
                 Path.Combine(decompPath, "include"),
                 Path.Combine(decompPath, "res"),
-                Path.Combine(decompPath, "src")
+                Path.Combine(decompPath, "src"),
+                Path.Combine(decompPath, "DSPDE_Data")
             );
             MessageBox.Show("Decomp Folder Loaded.");
-            matrixEditor.SetupMatrixEditor(this);
+            EditorPanels.headerEditor.SetupHeaderEditor(this);
+            
             mainTabControl.Show();
             Update();
             return;
@@ -1719,7 +1722,8 @@ namespace DSPRE
 
                 if (EditorPanels.mapEditor.mapEditorIsReady)
                 {
-                    EditorPanels.mapEditor.updateBuildingListComboBox(EditorPanels.mapEditor.interiorbldRadioButton.Checked);
+                    //EditorPanels.mapEditor.updateBuildingListComboBox(EditorPanels.mapEditor.interiorbldRadioButton.Checked);
+                    EditorPanels.mapEditor.updateBuildingListComboBox();
                 }
                 Update();
             }
@@ -1791,7 +1795,7 @@ namespace DSPRE
             }
             else if (mainTabControl.SelectedTab == EditorPanels.tabPageEncountersEditor)
             {
-                encountersEditor.SetupEncountersEditor();
+                encountersEditor.SetupEncountersEditor(this);
             }
             else if (mainTabControl.SelectedTab == cameraEditorTabPage)
             {

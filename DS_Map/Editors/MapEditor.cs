@@ -15,6 +15,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Tao.OpenGl;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
+using static DSPRE.DecompMapDataIndices;
 using static Tao.Platform.Windows.Winmm;
 
 namespace DSPRE.Editors
@@ -113,6 +115,7 @@ namespace DSPRE.Editors
                 return;
             }
             string texturePath = textureFolder + "\\" + fileID.ToString("D4");
+            //string texturePath = Path.Combine(textureFolder, _parent.DecompInfo.MapDataIndices.)
             model.materials = NSBTXLoader.LoadNsbtx(new MemoryStream(File.ReadAllBytes(texturePath)), out model.Textures, out model.Palettes);
             try
             {
@@ -120,6 +123,23 @@ namespace DSPRE.Editors
             }
             catch { }
         }
+
+        private void MW_LoadModelTextures(NSBMD model, string textureFolder, string textureFile)
+        {
+            if (textureFile == "")
+            {
+                return;
+            }
+            //string texturePath = textureFolder + "\\" + fileID.ToString("D4");
+            string texturePath = Path.Combine(textureFolder, textureFile);
+            model.materials = NSBTXLoader.LoadNsbtx(new MemoryStream(File.ReadAllBytes(texturePath)), out model.Textures, out model.Palettes);
+            try
+            {
+                model.MatchTextures();
+            }
+            catch { }
+        }
+
         
         private void ScaleTranslateRotateBuilding(Building building)
         {
@@ -198,7 +218,7 @@ namespace DSPRE.Editors
             Helpers.statusLabelMessage("Attempting to unpack Map Editor NARCs... Please wait.");
             Update();
 
-            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.maps,
+            /*DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.maps,
                 DirNames.exteriorBuildingModels,
                 DirNames.buildingConfigFiles,
                 DirNames.buildingTextures,
@@ -213,12 +233,13 @@ namespace DSPRE.Editors
             {
                 DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.interiorBuildingModels });
             }
+            */
 
             Helpers.DisableHandlers();
 
             collisionPainterPictureBox.Image = new Bitmap(100, 100);
             typePainterPictureBox.Image = new Bitmap(100, 100);
-            switch (RomInfo.gameFamily)
+            /*switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
                 case GameFamilies.Plat:
@@ -229,16 +250,17 @@ namespace DSPRE.Editors
                     exteriorbldRadioButton.Enabled = true;
                     break;
             }
-            ;
+            ;*/
+            mapPartsTabControl.TabPages.Remove(bgsTabPage);
 
 
             /* Add map names to box */
             selectMapComboBox.Items.Clear();
-            int mapCount = _parent.romInfo.GetMapCount();
+            int mapCount = _parent.decompInfo.GetMapCount();
 
             for (int i = 0; i < mapCount; i++)
             {
-                using (DSUtils.EasyReader reader = new DSUtils.EasyReader(RomInfo.gameDirs[DirNames.maps].unpackedDir + "\\" + i.ToString("D4")))
+                /*using (DSUtils.EasyReader reader = new DSUtils.EasyReader(RomInfo.gameDirs[DirNames.maps].unpackedDir + "\\" + i.ToString("D4")))
                 {
                     switch (RomInfo.gameFamily)
                     {
@@ -259,29 +281,32 @@ namespace DSPRE.Editors
 
                     reader.BaseStream.Position += 0x14;
                     selectMapComboBox.Items.Add(i.ToString("D3") + MapHeader.nameSeparator + NSBUtils.ReadNSBMDname(reader));
-                }
-
+                }*/
+                selectMapComboBox.Items.Add(_parent.decompInfo.MapDataIndices.MapModels[i]);
             }
             _parent.toolStripProgressBar.Value++;
 
             /* Fill building models list */
-            updateBuildingListComboBox(false);
+            //updateBuildingListComboBox(false);
+            updateBuildingListComboBox();
 
             /*  Fill map textures list */
             mapTextureComboBox.Items.Clear();
             mapTextureComboBox.Items.Add("Untextured");
-            for (int i = 0; i < _parent.romInfo.GetMapTexturesCount(); i++)
+            for (int i = 0; i < _parent.decompInfo.GetMapTexturesCount(); i++)
             {
-                mapTextureComboBox.Items.Add("Map Texture Pack [" + i.ToString("D2") + "]");
+                //mapTextureComboBox.Items.Add("Map Texture Pack [" + i.ToString("D2") + "]");
+                mapTextureComboBox.Items.Add(_parent.decompInfo.MapDataIndices.MapTextures[i]);
             }
             _parent.toolStripProgressBar.Value++;
 
             /*  Fill building textures list */
             buildTextureComboBox.Items.Clear();
             buildTextureComboBox.Items.Add("Untextured");
-            for (int i = 0; i < _parent.romInfo.GetBuildingTexturesCount(); i++)
+            for (int i = 0; i < _parent.decompInfo.GetBuildingTexturesCount(); i++)
             {
-                buildTextureComboBox.Items.Add("Building Texture Pack [" + i.ToString("D2") + "]");
+                //buildTextureComboBox.Items.Add("Building Texture Pack [" + i.ToString("D2") + "]");
+                buildTextureComboBox.Items.Add(_parent.decompInfo.MapDataIndices.BuildingTextures[i]);
             }
 
             _parent.toolStripProgressBar.Value++;
@@ -291,7 +316,8 @@ namespace DSPRE.Editors
             {
                 collisionPainterComboBox.Items.Add(s);
             }
-            bool footsteps = RomInfo.gameFamily == GameFamilies.HGSS;
+            //bool footsteps = RomInfo.gameFamily == GameFamilies.HGSS;
+            bool footsteps = false;
             collisionGroupBox.Text = footsteps ? "Collision && Footstep Painter" : "Collision Painter";
             collisionPainterToolTip.SetToolTip(collisionPainterComboBox, footsteps
                 ? "Low 7 bits (00-0F): footstep sound played when stepping onto the tile.\n+80: blocks movement. A blocked tile keeps its sound."
@@ -317,7 +343,7 @@ namespace DSPRE.Editors
             //Default selections
             selectMapComboBox.SelectedIndex = 0;
             exteriorbldRadioButton.Checked = true;
-            switch (RomInfo.gameFamily)
+            /*switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
                 case GameFamilies.Plat:
@@ -333,8 +359,9 @@ namespace DSPRE.Editors
                     buildTextureComboBox.SelectedIndex = 1;
                     break;
             }
-            ;
-
+            ;*/
+            mapTextureComboBox.SelectedIndex = 7;
+            buildTextureComboBox.SelectedIndex = 1;
             Helpers.statusLabelMessage();
         }
 
@@ -347,7 +374,7 @@ namespace DSPRE.Editors
         private void addMapFileButton_Click(object sender, EventArgs e)
         {
             /* Add new map file to map folder */
-            new MapFile(0, RomInfo.gameFamily, discardMoveperms: true).SaveToFileDefaultDir(selectMapComboBox.Items.Count);
+            new MapFile(0, RomInfo.gameFamily, _parent.decompInfo, discardMoveperms: true).SaveToFileDefaultDir(selectMapComboBox.Items.Count);
 
             /* Update ComboBox and select new file */
             selectMapComboBox.Items.Add(selectMapComboBox.Items.Count.ToString("D3") + MapHeader.nameSeparator + "newmap");
@@ -424,7 +451,9 @@ namespace DSPRE.Editors
             }
             else
             {
-                string texturePath = RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir + "\\" + (btIndex - 1).ToString("D4");
+                //string texturePath = RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir + "\\" + (btIndex - 1).ToString("D4");
+                string texturePath = Path.Combine(_parent.decompInfo.MapDataIndices.BuildingTexturesPath, _parent.decompInfo.MapDataIndices.BuildingTextures[btIndex  - 1]);
+                AppLogger.Info($"Selected building texture is {texturePath}");
                 byte[] textureFile = File.ReadAllBytes(texturePath);
 
                 Stream str = new MemoryStream(textureFile);
@@ -473,7 +502,8 @@ namespace DSPRE.Editors
             {
                 mapTexturesOn = true;
 
-                string texturePath = RomInfo.gameDirs[DirNames.mapTextures].unpackedDir + "\\" + (mapTextureComboBox.SelectedIndex - 1).ToString("D4");
+                //string texturePath = RomInfo.gameDirs[DirNames.mapTextures].unpackedDir + "\\" + (mapTextureComboBox.SelectedIndex - 1).ToString("D4");
+                string texturePath = Path.Combine(_parent.decompInfo.MapDataIndices.MapTexturesPath, _parent.decompInfo.MapDataIndices.MapTextures[mapTextureComboBox.SelectedIndex - 1]);
                 currentMapFile.mapModel.materials = NSBTXLoader.LoadNsbtx(new MemoryStream(File.ReadAllBytes(texturePath)), out currentMapFile.mapModel.Textures, out currentMapFile.mapModel.Palettes);
                 try
                 {
@@ -798,21 +828,43 @@ namespace DSPRE.Editors
             }
 
             /* Load map data into MapFile class instance */
-            currentMapFile = new MapFile(selectMapComboBox.SelectedIndex, RomInfo.gameFamily);
+            //currentMapFile = new MapFile(selectMapComboBox.SelectedIndex, RomInfo.gameFamily);
+            currentMapFile = new MapFile(selectMapComboBox.SelectedIndex, GameFamilies.Plat, _parent.decompInfo);
+
 
             /* Load map textures for renderer */
             if (mapTextureComboBox.SelectedIndex > 0)
             {
-                MW_LoadModelTextures(currentMapFile.mapModel, RomInfo.gameDirs[DirNames.mapTextures].unpackedDir, mapTextureComboBox.SelectedIndex - 1);
+                //MW_LoadModelTextures(currentMapFile.mapModel, RomInfo.gameDirs[DirNames.mapTextures].unpackedDir, mapTextureComboBox.SelectedIndex - 1);
+                string mapTextureFile;
+                try
+                {
+                    mapTextureFile = _parent.decompInfo.MapDataIndices.MapTextures[mapTextureComboBox.SelectedIndex - 1];
+                } catch (IndexOutOfRangeException)
+                {
+                    mapTextureFile = "";
+                }
+                MW_LoadModelTextures(currentMapFile.mapModel, _parent.decompInfo.MapDataIndices.MapTexturesPath, mapTextureFile);
             }
 
             /* Load buildings nsbmd and textures for renderer into MapFile's building objects */
             for (int i = 0; i < currentMapFile.buildings.Count; i++)
             {
-                currentMapFile.buildings[i].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked)); // Load building nsbmd
+                //currentMapFile.buildings[i].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked)); // Load building nsbmd
+                currentMapFile.buildings[i].LoadModelData(_parent.decompInfo.MapDataIndices.MapPropsPath, _parent.decompInfo);
                 if (buildTextureComboBox.SelectedIndex > 0)
                 {
-                    MW_LoadModelTextures(currentMapFile.buildings[i].NSBMDFile, RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir, buildTextureComboBox.SelectedIndex - 1); // Load building textures                
+                    string propTextureFile;
+                    try
+                    {
+                        propTextureFile = _parent.decompInfo.MapDataIndices.BuildingTextures[buildTextureComboBox.SelectedIndex - 1];
+                        AppLogger.Info($"Selected index is: {propTextureFile}");
+                    } catch (IndexOutOfRangeException)
+                    {
+                        propTextureFile = "";
+                        AppLogger.Info($"No texture file selected.");
+                    }
+                    MW_LoadModelTextures(currentMapFile.buildings[i].NSBMDFile, _parent.decompInfo.MapDataIndices.BuildingTexturesPath, propTextureFile); // Load building textures                
                 }
             }
 
@@ -899,7 +951,7 @@ namespace DSPRE.Editors
             currentMapFile.buildings.Add(b);
 
             /* Load new building's model and textures for the renderer */
-            b.LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked));
+            b.LoadModelData(_parent.decompInfo.MapDataIndices.MapPropsPath, _parent.decompInfo);
             MW_LoadModelTextures(b.NSBMDFile, RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir, buildTextureComboBox.SelectedIndex - 1);
             currentMapFile.buildings[currentMapFile.buildings.Count - 1] = b;
 
@@ -923,8 +975,15 @@ namespace DSPRE.Editors
             Helpers.EnableHandlers();
 
             currentMapFile.buildings[buildingsListBox.SelectedIndex].modelID = (uint)buildIndexComboBox.SelectedIndex;
-            currentMapFile.buildings[buildingsListBox.SelectedIndex].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked));
-            MW_LoadModelTextures(currentMapFile.buildings[buildingsListBox.SelectedIndex].NSBMDFile, RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir, buildTextureComboBox.SelectedIndex - 1);
+            //currentMapFile.buildings[buildingsListBox.SelectedIndex].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked));
+            currentMapFile.buildings[buildingsListBox.SelectedIndex].LoadModelData(_parent.decompInfo.MapDataIndices.MapPropsPath, _parent.decompInfo);
+            
+            //MW_LoadModelTextures(currentMapFile.buildings[buildingsListBox.SelectedIndex].NSBMDFile, RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir, buildTextureComboBox.SelectedIndex - 1);
+            
+            string propTextureFile = _parent.decompInfo.MapDataIndices.BuildingTextures[buildTextureComboBox.SelectedIndex - 1];
+            MW_LoadModelTextures(currentMapFile.buildings[buildingsListBox.SelectedIndex].NSBMDFile, _parent.decompInfo.MapDataIndices.BuildingTexturesPath, propTextureFile); // Load building textures                
+
+
 
             Helpers.RenderMap(ref mapRenderer, ref buildingsRenderer, ref currentMapFile, ang, dist, elev, perspective, mapOpenGlControl.Width, mapOpenGlControl.Height, mapTexturesOn, bldTexturesOn);
         }
@@ -1133,7 +1192,8 @@ namespace DSPRE.Editors
             buildIndexComboBox.Items.Clear();
 
             /* Fill building models list */
-            updateBuildingListComboBox(interiorbldRadioButton.Checked);
+            //updateBuildingListComboBox(interiorbldRadioButton.Checked);
+            updateBuildingListComboBox();
             FillBuildingsBox();
 
             try
@@ -1149,7 +1209,8 @@ namespace DSPRE.Editors
             /* Load buildings nsbmd and textures for renderer into MapFile's building objects */
             for (int i = 0; i < currentMapFile.buildings.Count; i++)
             {
-                currentMapFile.buildings[i].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked)); // Load building nsbmd
+                //currentMapFile.buildings[i].LoadModelData(_parent.romInfo.GetBuildingModelsDirPath(interiorbldRadioButton.Checked)); // Load building nsbmd
+                currentMapFile.buildings[i].LoadModelData(_parent.decompInfo.MapDataIndices.MapPropsPath, _parent.decompInfo);
                 MW_LoadModelTextures(currentMapFile.buildings[i].NSBMDFile, RomInfo.gameDirs[DirNames.buildingTextures].unpackedDir, buildTextureComboBox.SelectedIndex - 1); // Load building textures                
             }
 
@@ -1384,7 +1445,7 @@ namespace DSPRE.Editors
 
             for (int i = 0; i < mapCount; i++)
             {
-                allUsedTypes.UnionWith(new MapFile(i, gameFamily, false, false).GetUsedTypes());
+                allUsedTypes.UnionWith(new MapFile(i, gameFamily, _parent.decompInfo, false, false).GetUsedTypes());
             }
 
             return allUsedTypes;
@@ -1802,7 +1863,7 @@ namespace DSPRE.Editors
             RestorePainter();
         }
 
-        public string[] GetBuildingsList(bool interior)
+        /*public string[] GetBuildingsList(bool interior)
         {
             List<string> names = new List<string>();
             string path = _parent.romInfo.GetBuildingModelsDirPath(interior);
@@ -1817,10 +1878,16 @@ namespace DSPRE.Editors
                 }
             }
             return names.ToArray();
+        }*/
+
+
+        public string[] GetBuildingsList()
+        {
+            return _parent.decompInfo.MapDataIndices.MapProps.ToArray();
         }
 
 
-        public void updateBuildingListComboBox(bool interior)
+        /*        public void updateBuildingListComboBox(bool interior)
         {
             string[] bldList = GetBuildingsList(interior);
 
@@ -1830,8 +1897,20 @@ namespace DSPRE.Editors
                 buildIndexComboBox.Items.Add("[" + i + "] " + bldList[i]);
             }
             _parent.toolStripProgressBar.Value++;
-        }
+        }*/
 
+
+        public void updateBuildingListComboBox()
+        {
+            string[] bldList = GetBuildingsList();
+
+            buildIndexComboBox.Items.Clear();
+            for (int i = 0; i < bldList.Length; i++)
+            {
+                buildIndexComboBox.Items.Add(bldList[i]);
+            }
+            _parent.toolStripProgressBar.Value++;
+        }
 
         private void locateCurrentMapBin_Click(object sender, EventArgs e)
         {

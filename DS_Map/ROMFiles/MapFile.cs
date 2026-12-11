@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using LibNDSFormats.NSBMD;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
 using System;
 using System.Drawing;
 
@@ -77,7 +78,7 @@ namespace DSPRE.ROMFiles {
 
         #region Constructors (1)
         public MapFile(string path, GameFamilies gFamily, bool discardMoveperms = false, bool showMessages = true) : this (new FileStream(path, FileMode.Open), gFamily, discardMoveperms, showMessages) {}
-        public MapFile(int mapNumber, GameFamilies gFamily, bool discardMoveperms = false, bool showMessages = true) : this(RomInfo.gameDirs[DirNames.maps].unpackedDir + "\\" + mapNumber.ToString("D4"), gFamily, discardMoveperms, showMessages) { }
+        public MapFile(int mapNumber, GameFamilies gFamily, DecompInfo decompInfo, bool discardMoveperms = false, bool showMessages = true) : this(Path.Combine(decompInfo.MapDataIndices.MapModelsPath, decompInfo.MapDataIndices.MapModels[mapNumber]), gFamily, discardMoveperms, showMessages) { }
         public MapFile(Stream data, GameFamilies gFamily, bool discardMoveperms = false, bool showMessages = true) {
             using (BinaryReader reader = new BinaryReader(data)) {
                 /* Read sections lengths */
@@ -355,6 +356,10 @@ namespace DSPRE.ROMFiles {
             LoadModelDataFromID((int)modelID, dir);
         }
 
+        public void LoadModelData(string dir, DecompInfo decompInfo) {
+            LoadModelDataFromID((int)modelID, dir, decompInfo);
+        }
+
         public void LoadModelData(bool interior) {
             string modelPath = Filesystem.GetBuildingModelPath(interior, (int)modelID);
 
@@ -374,6 +379,20 @@ namespace DSPRE.ROMFiles {
 
         public void LoadModelDataFromID(int modelID, string bmDir) {
             string modelPath = bmDir + "\\" + modelID.ToString("D4");
+
+            try {
+                using (Stream fs = new FileStream(modelPath, FileMode.Open)) {
+                    this.NSBMDFile = NSBMDLoader.LoadNSBMD(fs);
+                }
+            } catch (Exception ex) {
+                AppLogger.Error($"Error loading building model ID {modelID} from path \"{modelPath}\": {ex.Message}");
+                MessageBox.Show($"Building \"{modelID}\" could not be found at path \"{modelPath}\".\n" +
+                    $"Map may not display correctly.", "Building not found", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        public void LoadModelDataFromID(int modelID, string bmDir, DecompInfo decompInfo) {
+            string modelPath = Path.Combine(bmDir, decompInfo.MapDataIndices.MapProps[modelID]);
 
             try {
                 using (Stream fs = new FileStream(modelPath, FileMode.Open)) {

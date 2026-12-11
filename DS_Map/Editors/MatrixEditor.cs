@@ -12,7 +12,10 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
 using static DSPRE.DecompInfo;
+using static DSPRE.DecompHeaderDataIndices;
 using static DSPRE.DecompMapMatrix;
+using static DSPRE.DecompMapHeaderInfo;
+using static DSPRE.DecompAreaData;
 using static Tao.Platform.Windows.Winmm;
 using System.Net;
 
@@ -77,7 +80,7 @@ namespace DSPRE.Editors
 
         #region Matrix Editor
 
-        public DecompMapMatrix currentMatrix;
+        public DecompMapMatrix currentMatrix {get; set;}
 
         #region Subroutines
         private void ClearMatrixTables()
@@ -93,10 +96,19 @@ namespace DSPRE.Editors
         }
         private (Color background, Color foreground) FormatMapCell(int cellValue)
         {
-            foreach (KeyValuePair<List<int>, (Color background, Color foreground)> entry in _parent.decompInfo.MapCellsColorDictionary)
+            if (_parent != null && _parent.decompInfo != null)
             {
-                if (entry.Key.Contains(cellValue))
-                    return entry.Value;
+                if (_parent.decompInfo.MapCellsColorDictionary == null)
+                {
+                    // we gotta fix that
+                    _parent.decompInfo.ResetMapCellsColorDictionary();
+                }
+                foreach (KeyValuePair<List<int>, (Color background, Color foreground)> entry in _parent.decompInfo.MapCellsColorDictionary)
+                {
+                    if (entry.Key.Contains(cellValue))
+                        return entry.Value;
+                }
+                
             }
             return (Color.White, Color.Black);
         }
@@ -144,7 +156,7 @@ namespace DSPRE.Editors
             {
                 for (int j = 0; j < currentMatrix.width; j++)
                 {
-                    headersGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owHeaderId;
+                    headersGridView.Rows[i].Cells[j].Value = _parent.decompInfo.HeaderDataIndices.MapHeaderIds.IndexOf(currentMatrix.mapMatrix[i, j].owHeaderId);
                     heightsGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owAltitude;
                     mapFilesGridView.Rows[i].Cells[j].Value = currentMatrix.mapMatrix[i, j].owMapId;
                 }
@@ -265,6 +277,7 @@ namespace DSPRE.Editors
         }
         private void headersGridView_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
+            
             if (EditorPanels.headerEditor.headerListBox.Items.Count < EditorPanels.headerEditor.internalNames.Count)
             {
                 HeaderSearch.ResetResults(EditorPanels.headerEditor.headerListBox, EditorPanels.headerEditor.headerListBoxNames, prependNumbers: false);
@@ -277,9 +290,9 @@ namespace DSPRE.Editors
                 EditorPanels.mainTabControl.SelectedTab = EditorPanels.headerEditorTabPage;
             }
         }
-        private void headersGridView_CellValueChanged(object sender, DataGridViewCellEventArgs e)
+        private void headersGridView_CellValueChanged(object sender, DataGridViewCellValidatingEventArgs e)
         {
-            if (Helpers.HandlersDisabled)
+            if (Helpers.HandlersDisabled )
             {
                 return;
             }
@@ -287,23 +300,36 @@ namespace DSPRE.Editors
             {
                 /* If input is junk, use 0000 as placeholder value */
                 // return it to int later!!!
-                string cellValue = headersGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString();
-                /*
+                string cellValue =  e.FormattedValue?.ToString() ?? string.Empty;
+                int trueCellValue;
                 try
                 {
-                    if (!int.TryParse(headersGridView.Rows[e.RowIndex].Cells[e.ColumnIndex].Value.ToString(), out cellValue))
+                    if (!int.TryParse(cellValue, out trueCellValue))
                     {
                         throw new NullReferenceException();
                     }
                 }
                 catch (NullReferenceException)
                 {
-                    cellValue = 0;
+                    trueCellValue = 0;
                 }
-                */
+
                 /* Change value in matrix object */
-                currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owHeaderId = cellValue;
-                SetDirty();
+            
+                if (trueCellValue > - 1)
+                {
+                    try
+                    {
+                        string trueHeaderId = _parent.decompInfo.HeaderDataIndices.MapHeaderIds[trueCellValue];
+                        currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owHeaderId = trueHeaderId;
+                        SetDirty();
+                    } catch (ArgumentOutOfRangeException)
+                    {
+                        int headerRange = _parent.decompInfo.HeaderDataIndices.MapHeaderIds.Count;
+                        MessageBox.Show($"Attempt to set header value beyond available range ({headerRange}) failed. The matrix value remains unchanged. Reverting cell.");
+                        headersGridView.CancelEdit();
+                    }
+                }
             }
         }
         private void headersGridView_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -624,7 +650,7 @@ namespace DSPRE.Editors
         }
         private void setSpawnPointButton_Click(object sender, EventArgs e)
         {
-            DataGridViewCell selectedCell = null;
+           /* DataGridViewCell selectedCell = null;
             switch (matrixTabControl.SelectedIndex)
             {
                 case 0: //Maps
@@ -658,7 +684,7 @@ namespace DSPRE.Editors
                     if (result.Count < 1)
                     {
                         MessageBox.Show("The current Matrix isn't assigned to any Header.\nThe default choice has been set to the last selected Header.", "No result", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-                        headerNumber = EditorPanels.headerEditor.currentHeader.ID;
+                        headerNumber = EditorPanels.headerEditor.currentHeader.HeaderId;
                     }
                     else if (result.Count == 1)
                     {
@@ -671,7 +697,7 @@ namespace DSPRE.Editors
                 }
                 else
                 {
-                    headerNumber = EditorPanels.headerEditor.currentHeader.ID;
+                    headerNumber = EditorPanels.headerEditor.currentHeader.HeaderId;
                 }
             }
 
@@ -681,7 +707,7 @@ namespace DSPRE.Editors
             using (SpawnEditor ed = new SpawnEditor(result, EditorPanels.headerEditor.headerListBoxNames, headerNumber, matrixX, matrixY))
             {
                 ed.ShowDialog();
-            }
+            }*/
         }
         private void selectMatrixComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -928,8 +954,112 @@ namespace DSPRE.Editors
         private void mapFilesGridView_CellMouseDoubleClick(object sender, DataGridViewCellMouseEventArgs e)
         {
             AppLogger.Info("This feature is disabled for now.");
-            return;
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0)
+            {
+                if (currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId == DecompMapMatrix.MatrixItem.EMPTY)
+                {
+                    MessageBox.Show("You can't load an empty map.\nSelect a valid map and try again.\n\n" +
+                        "If you only meant to change the value of this cell, wait some time between one mouse click and the other.\n" +
+                        "Alternatively, highlight the cell and press F2 on your keyboard.",
+                        "User attempted to load VOID", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                EditorPanels.mapEditor.SetupMapEditor(_parent);
+
+                int mapCount = _parent.decompInfo.GetMapCount();
+                if (currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId >= mapCount)
+                {
+                    MessageBox.Show("This matrix cell points to a map file that doesn't exist.",
+                        "There " + ((mapCount > 1) ? "are only " + mapCount + " map files." : "is only 1 map file."), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                // Determine area data 
+                string headerId = "";
+                string headerKey = "";
+                if (currentMatrix.hasHeadersSection)
+                {
+                    headerId = currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owHeaderId;
+                    Helpers.statusLabelMessage($"Selected header ID {headerId}");
+                    headerKey = headerId;
+                } else
+                {
+                    // query _parent.decompInfo.HeaderMap.Values to find the matrix with MapGroup == currentMatrix.MatrixId 
+                    List<string> headerIds = new List<string>();
+                    if (!_parent.decompInfo.GetHeaderFromMatrixId(currentMatrix.matrixId, out headerIds))
+                    {
+                        headerId = EditorPanels.headerEditor.currentHeader.HeaderId;
+                        Helpers.statusLabelMessage("This Matrix is not linked to any Header. DSPDE can't determine the most appropriate AreaData (and textures) to use.\nDisplaying Textures from the last selected Header (" + headerId + ")'s AreaData...");
+                        Helpers.statusLabelMessage($"Selected header ID {headerId}");
+                        headerKey = headerId;
+                    } else
+                    {
+                        bool currentHeaderInQuery = headerIds.Contains(EditorPanels.headerEditor.currentHeader.HeaderId);
+                        if (headerIds.Count > 1 && currentHeaderInQuery)
+                        {
+                            headerId = EditorPanels.headerEditor.currentHeader.HeaderId;
+                            Helpers.statusLabelMessage("Multiple Headers are associated to this Matrix, including the last selected one [" + headerId + "]. Now using its textures.");
+                            Helpers.statusLabelMessage($"Selected header ID {headerId}");
+                            headerKey = headerId;
+                        } else if (headerIds.Count > 1 && !currentHeaderInQuery)
+                        {
+                            headerId = EditorPanels.headerEditor.currentHeader.HeaderId;
+                            Helpers.statusLabelMessage("Multiple Headers are using this Matrix. " + headerId + "'s textures are currently being displayed.");
+                            headerKey = headerId;
+                        } else if (headerIds.Count == 1)
+                        {
+                            headerId = headerIds[0];
+                            Helpers.statusLabelMessage("Loading Header " + headerId + "'s textures.");
+                            headerKey = headerId;
+                        }
+                    }
+                }
+                Update();
+                
+                if (!_parent.decompInfo.HeaderMap.TryGetValue(headerKey, out DecompMapHeaderInfo h))
+                {
+                    MessageBox.Show($"This map is associated to a non-existent header ({headerKey}).\nThis will lead to unpredictable behaviour and, possibily, problems, if you attempt to load it in game.",
+                        "Invalid header", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (_parent.decompInfo.HeaderMap.Count > 0)
+                    {
+                        h = _parent.decompInfo.HeaderMap.Values.First();
+                    } else
+                    {
+                        AppLogger.Info("No headers in map???");
+                        return;
+                    }
+                }
+
+
+
+                
+                //Load Map File and switch to Map Editor tab 
+                Helpers.DisableHandlers();
+                string areaDataKey = "area_data_" + h.AreaDataId.ToString("D3");
+                if (!_parent.decompInfo.AreaDataMap.TryGetValue(areaDataKey, out DecompAreaData areaData))
+                {
+                    if (_parent.decompInfo.AreaDataMap.Count > 0)
+                    {
+                        areaData = _parent.decompInfo.AreaDataMap.Values.First();
+                    } else
+                    {
+                        AppLogger.Info("No Area Data???");
+                        return;
+                    }
+                }
+                EditorPanels.mapEditor.selectMapComboBox.SelectedIndex = currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId;
+                EditorPanels.mapEditor.mapTextureComboBox.SelectedIndex = areaData.MapTextureSetAsInt() + 1;
+                EditorPanels.mapEditor.buildTextureComboBox.SelectedIndex = areaData.MapPropSetAsInt() + 1;
+                _parent.mainTabControl.SelectedTab = EditorPanels.mapEditorTabPage;
+
+                EditorPanels.mapEditor.exteriorbldRadioButton.Checked = true;
+
+                Helpers.EnableHandlers();
+                EditorPanels.mapEditor.selectMapComboBox_SelectedIndexChanged(null, null);
+            }
+
+            /*if (e.RowIndex >= 0 && e.ColumnIndex >= 0)
             {
                 if (currentMatrix.mapMatrix[e.RowIndex, e.ColumnIndex].owMapId == GameMatrix.EMPTY)
                 {
@@ -950,7 +1080,7 @@ namespace DSPRE.Editors
                     return;
                 }
 
-                /* Determine area data */
+                // Determine area data 
                 ushort headerID = 0;
                 if (currentMatrix.hasHeadersSection)
                 {
@@ -964,16 +1094,16 @@ namespace DSPRE.Editors
 
                     if (result.Length < 1)
                     {
-                        headerID = EditorPanels.headerEditor.currentHeader.ID;
+                        headerID = EditorPanels.headerEditor.currentHeader.HeaderId;
                         Helpers.statusLabelMessage("This Matrix is not linked to any Header. DSPRE can't determine the most appropriate AreaData (and textures) to use.\nDisplaying Textures from the last selected Header (" + headerID + ")'s AreaData...");
                     }
                     else
                     {
                         if (result.Length > 1)
                         {
-                            if (result.Contains(EditorPanels.headerEditor.currentHeader.ID))
+                            if (result.Contains(EditorPanels.headerEditor.currentHeader.HeaderId))
                             {
-                                headerID = EditorPanels.headerEditor.currentHeader.ID;
+                                headerID = EditorPanels.headerEditor.currentHeader.HeaderId;
 
                                 Helpers.statusLabelMessage("Multiple Headers are associated to this Matrix, including the last selected one [Header " + headerID + "]. Now using its textures.");
                             }
@@ -1055,7 +1185,7 @@ namespace DSPRE.Editors
                     headerID = 0;
                 }
 
-                /* get texture file numbers from area data */
+                //get texture file numbers from area data 
                 MapHeader h;
                 if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
                 {
@@ -1066,7 +1196,7 @@ namespace DSPRE.Editors
                     h = MapHeader.LoadFromARM9(headerID);
                 }
 
-                /* Load Map File and switch to Map Editor tab */
+                 //Load Map File and switch to Map Editor tab 
                 Helpers.DisableHandlers();
 
                 AreaData areaData = new AreaData(h.areaDataID);
@@ -1086,7 +1216,7 @@ namespace DSPRE.Editors
 
                 Helpers.EnableHandlers();
                 EditorPanels.mapEditor.selectMapComboBox_SelectedIndexChanged(null, null);
-            }
+            }*/
         }
     }
 }

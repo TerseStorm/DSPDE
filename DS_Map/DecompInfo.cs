@@ -12,6 +12,10 @@ using System.Windows.Forms;
 using System.Xaml;
 using static DSPRE.RomInfo;
 using static DSPRE.DecompMapMatrix;
+using static DSPRE.DecompMapHeaderInfo;
+using static DSPRE.DecompHeaderDataIndices;
+using static DSPRE.DecompMapDataIndices;
+using static DSPRE.DecompAreaData;
 using Path = System.IO.Path;
 
 
@@ -26,16 +30,34 @@ namespace DSPRE
         public string ResourceFolderName {get; set;}
         public string SrcFolderName {get; set;}
 
+        public string MapsFolderName {get; private set;}
+
+        public string DSPDEDataFolderName {get; set;}
+
         public Dictionary<List<int>, (Color background, Color foreground)> MapCellsColorDictionary {get; set;}
 
         public List<DecompMapMatrix> Matrices {get; set;}
 
-        public DecompInfo(string generatedFolderName, string includeFolderName, string resourceFolderName, string srcFolderName)
+        public Dictionary<string, DecompMapHeaderInfo> HeaderMap {get; set;}
+
+        public DecompHeaderDataIndices HeaderDataIndices{get; set;}
+
+        public DecompMapDataIndices MapDataIndices {get; set;}
+
+        public Dictionary<string, DecompAreaData> AreaDataMap {get; set;}
+
+        public DecompInfo(string generatedFolderName, string includeFolderName, string resourceFolderName, string srcFolderName, string dspdeDataFolderName)
         {
             this.GeneratedFolderName = generatedFolderName;
             this.IncludeFolderName = includeFolderName;
             this.ResourceFolderName = resourceFolderName;
             this.SrcFolderName = srcFolderName;
+            this.MapsFolderName = Path.Combine(ResourceFolderName, "field", "maps");
+            this.DSPDEDataFolderName = dspdeDataFolderName;
+            this.HeaderMap = getHeaderDataMap();
+            this.HeaderDataIndices = DecompHeaderDataIndices.CreateIndex(resourceFolderName, generatedFolderName, dspdeDataFolderName);
+            this.AreaDataMap = getAreaDataMap();
+            this.MapDataIndices = DecompMapDataIndices.CreateIndex(resourceFolderName);
 
             this.Matrices = getMatrices();
             AppLogger.Info("GeneratedFolderName: " + GeneratedFolderName);
@@ -58,14 +80,23 @@ namespace DSPRE
                         AppLogger.Info($"Matrix {i} Internal Representation Coord ({j},{k}) map ID: " + matrix.mapMatrix[j,k].owMapId);
                     }
                 }
+
+                
             }
+            foreach (KeyValuePair<string, DecompMapHeaderInfo> entry in HeaderMap)
+            {
+                AppLogger.Info($"Header Name: {entry.Key}\nHeader Value {entry.Value}");
+            }
+
+            AppLogger.Info($"Header Indices: {HeaderDataIndices.ToString()}");
+            AppLogger.Info($"Map Indices: {MapDataIndices.ToString()}");
         }
 
         private List<DecompMapMatrix> getMatrices()
         {
             try
             {
-            string matrixJSONPath = Path.Combine(ResourceFolderName, "field", "maps", "groups.json");
+            string matrixJSONPath = Path.Combine(MapsFolderName, "groups.json");
             if (!File.Exists(matrixJSONPath))
             {
                 AppLogger.Error("Matrix fetching failed");
@@ -127,12 +158,100 @@ namespace DSPRE
                 MessageBox.Show("Failed to fetch matrices: groups.json '<ProjectRoot>/res/field/mapmodels/data/map_data.order' not found");
                 throw new Exception("Failed to fetch matrices: groups.json '<ProjectRoot>/res/field/mapmodels/data/map_data.order' not found");
             }
-            return File.ReadLines(matrixJSONPath).Count() - 1;
+            return File.ReadLines(matrixJSONPath).Count();
         }
 
         public void ResetMapCellsColorDictionary()
         {
             MapCellsColorDictionary = PokeDatabase.System.MatrixCellColors.DPPtmatrixColorsDict;
         }
+
+        public Dictionary<string, DecompMapHeaderInfo> getHeaderDataMap()
+        {
+            try
+            {
+
+                string[] headerFolders = Directory.GetDirectories(MapsFolderName);
+                AppLogger.Info($"Header folders: {headerFolders}");
+                Dictionary<string, DecompMapHeaderInfo> dictionary = new Dictionary<string, DecompMapHeaderInfo>();
+                foreach (string folderPath in headerFolders)
+                {
+                    string folderName = Path.GetFileName(folderPath);
+                    DecompMapHeaderInfo header = DecompMapHeaderInfo.FromJson(folderPath, folderName);
+                    AppLogger.Info($"Attempting to add {folderName}...");
+                    dictionary.Add("MAP_HEADER_" + folderName.ToUpper(), header);
+                }
+                return dictionary;
+            } catch (UnauthorizedAccessException)
+            {
+                throw new UnauthorizedAccessException("Unable to read maps directory. Please give access to it");
+            }
+        }
+
+        public Dictionary<string, DecompAreaData> getAreaDataMap()
+        {
+            try
+            {
+                Dictionary<string, DecompAreaData> dictionary = new Dictionary<string, DecompAreaData>();
+                string areaDataPath = HeaderDataIndices.AreaDataPath;
+                string areaDataOrderPath = Path.Combine(areaDataPath, "area_data.order");
+                string[] allFiles = File.ReadAllLines(areaDataOrderPath);
+                foreach (string file in allFiles)
+                {
+                    string fullFileName = file + ".json";
+                    string areaDataFilePath = Path.Combine(areaDataPath, fullFileName);
+                    DecompAreaData areaData = DecompAreaData.FromJson(areaDataFilePath);
+                    AppLogger.Info($"Attempting to add {file}...");
+                    dictionary.Add(file, areaData);
+                }
+                return dictionary;
+            } catch (UnauthorizedAccessException)
+            {
+                throw new UnauthorizedAccessException("Unable to read area data directory. Please give access to it");
+            }
+        }
+
+        public int GetHeaderCount()
+        {
+            return HeaderMap.Count;
+        }
+
+        public List<string> getMatrixMapGroupNames()
+        {
+            List<string> matrixNames = new List<string>();
+            foreach (DecompMapMatrix matrix in Matrices) {
+                matrixNames.Add(matrix.matrixId);
+            }
+            return matrixNames;
+        }
+
+
+
+        public int GetMapTexturesCount()
+        {
+            return MapDataIndices.MapTextures.Count;
+        }
+
+        public int GetBuildingTexturesCount()
+        {
+            return MapDataIndices.BuildingTextures.Count;
+        }
+
+        public bool GetHeaderFromMatrixId(string matrixId, out List<string> headerIds)
+        {
+            bool found = false;
+            headerIds = new List<string>();
+            foreach (DecompMapHeaderInfo value in HeaderMap.Values)
+            {
+                if (value.MapMatrixGroup.Equals(matrixId))
+                {
+                    headerIds.Add(value.HeaderId);
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+
     }
 }

@@ -458,7 +458,7 @@
             this.headersGridView.TabIndex = 1;
             this.headersGridView.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.headersGridView_CellFormatting);
             this.headersGridView.CellMouseDoubleClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.headersGridView_CellMouseDoubleClick);
-            this.headersGridView.CellValueChanged += new System.Windows.Forms.DataGridViewCellEventHandler(this.headersGridView_CellValueChanged);
+            this.headersGridView.CellValidating += new System.Windows.Forms.DataGridViewCellValidatingEventHandler(this.headersGridView_CellValueChanged);
             this.headersGridView.SelectionChanged += new System.EventHandler(this.headersGridView_SelectionChanged);
             // 
             // heightsTabPage

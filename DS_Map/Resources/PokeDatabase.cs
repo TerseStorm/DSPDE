@@ -1589,6 +1589,39 @@ namespace DSPRE.Resources {
                     [new byte[] { 30 }] = "ptdim",
                 };
 
+
+                public static Dictionary<int[], string> ptDecompWeatherImageDict = new Dictionary<int[], string>() {
+                    [new int[] { 0, 8, 13, 20, 31, 33 }] = "ptnormal",
+                    [new int[] { 1 }] = "ptcloudy",
+                    [new int[] { 2, 32 }] = "ptrain",
+                    [new int[] { 3 }] = "ptheavyrain",
+                    [new int[] { 4 }] = "ptthunderstorm",
+                    [new int[] { 5, 36, 37 }] = "ptsnowslow",
+                    [new int[] { 6, 21, 34, 35 }] = "ptdiamondsnow",
+                    [new int[] { 7 }] = "ptblizzard",
+                    [new int[] { 9 }] = "ptsandfall",
+                    [new int[] { 10 }] = "ptsandstorm",
+                    [new int[] { 11 }] = "pthail",
+                    [new int[] { 12 }] = "ptrocksascending",
+                    [new int[] { 14, 15 }] = "ptfog",
+                    [new int[] { 16 }] = "ptdark",
+                    [new int[] { 17 }] = "ptlightning",
+
+                    [new int[] { 18 }] = "ptlightfog",
+                    [new int[] { 19 }] = "ptheavyfog",
+
+                    [new int[] { 22 }] = "ptlightsandstorm",
+                    [new int[] { 23 }] = "ptforestweather",
+                    [new int[] { 24, 25 }] = "ptspotlight",
+
+                    [new int[] { 26 }] = "ptdarkfog",
+                    [new int[] { 27 }] = "ptgreenish",
+                    [new int[] { 28 }] = "ptredish",
+                    [new int[] { 29 }] = "ptblueish",
+                    [new int[] { 30 }] = "ptdim",
+                };
+
+
                 public static Dictionary<byte[], string> hgssweatherImageDict = new Dictionary<byte[], string>() {
                     [new byte[] { 0 }] = "hgssnormal",
                     [new byte[] { 1, 2, 3, 4 }] = "hgssrain",

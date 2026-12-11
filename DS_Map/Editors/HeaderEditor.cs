@@ -15,6 +15,8 @@ using System.Threading.Tasks;
 using System.Web.UI.WebControls.WebParts;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
+using static DSPRE.DecompMapHeaderInfo;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 
 namespace DSPRE.Editors
@@ -33,7 +35,7 @@ namespace DSPRE.Editors
         #region Header Editor
 
         #region Variables
-        public MapHeader currentHeader;
+        public DecompMapHeaderInfo currentHeader;
         public List<string> internalNames;
         public List<string> headerListBoxNames;
         #endregion
@@ -48,7 +50,7 @@ namespace DSPRE.Editors
             Helpers.statusLabelMessage("Attempting to unpack Header Editor NARCs... Please wait.");
             Update();
 
-            DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.synthOverlay, DirNames.textArchives, DirNames.dynamicHeaders });
+            //DSUtils.TryUnpackNarcs(new List<DirNames> { DirNames.synthOverlay, DirNames.textArchives, DirNames.dynamicHeaders });
 
             Helpers.statusLabelMessage("Reading internal names... Please wait.");
             Update();
@@ -56,7 +58,7 @@ namespace DSPRE.Editors
             internalNames = new List<string>();
             headerListBoxNames = new List<string>();
             int headerCount;
-            if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
+            /*if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
             {
                 addHeaderBTN.Enabled = true;
                 removeLastHeaderBTN.Enabled = true;
@@ -65,13 +67,13 @@ namespace DSPRE.Editors
             else
             {
                 headerCount = RomInfo.GetHeaderCount();
-            }
+            }*/
 
             /* Read Header internal names */
             try
             {
-                headerListBoxNames = Helpers.getHeaderListBoxNames();
-                internalNames = Helpers.getInternalNames();
+                headerListBoxNames = new List<string>(_parent.decompInfo.HeaderDataIndices.MapHeaderIds);
+                internalNames = new List<string>(_parent.decompInfo.HeaderDataIndices.MapHeaderIds);
 
                 headerListBox.Items.Clear();
                 headerListBox.Items.AddRange(headerListBoxNames.ToArray());
@@ -83,7 +85,7 @@ namespace DSPRE.Editors
             }
 
             /*Add list of options to each control */
-            EditorPanels.textEditor.currentTextArchive = new TextArchive(RomInfo.locationNamesTextNumber);
+            /*EditorPanels.textEditor.currentTextArchive = new TextArchive(RomInfo.locationNamesTextNumber);
             EditorPanels.textEditor.ReloadHeaderEditorLocationsList(EditorPanels.textEditor.currentTextArchive.messages, _parent);
 
             switch (RomInfo.gameFamily)
@@ -163,13 +165,37 @@ namespace DSPRE.Editors
                     worldmapCoordsGroupBox.Enabled = true;
                     break;
             }
+            */
+
+
+            areaSettingsLabel.Text = "Show nametag:";
+            areaIconComboBox.Items.Clear();
+            cameraComboBox.Items.Clear();
+            musicDayComboBox.Items.Clear();
+            musicNightComboBox.Items.Clear();
+            areaSettingsComboBox.Items.Clear();
+            weatherComboBox.Items.Clear();
+            locationNameComboBox.Items.Clear();
+            locationNameComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.LocationNamesOnly().ToArray());
+            areaIconComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.MapLabels.ToArray());
+            cameraComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.CameraTypes.ToArray());
+            musicDayComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.SoundFiles.ToArray());
+            musicNightComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.SoundFiles.ToArray());
+            //areaSettingsComboBox.Items.AddRange(PokeDatabase.ShowName.PtShowNameValues);
+            weatherComboBox.Items.AddRange(_parent.decompInfo.HeaderDataIndices.WeatherTypes.ToArray());
+            wildPokeUpDown.Maximum = 65535;
+
+            battleBackgroundLabel.Location = new Point(battleBackgroundLabel.Location.X - 25, battleBackgroundLabel.Location.Y - 8);
+            battleBackgroundUpDown.Location = new Point(battleBackgroundUpDown.Location.X - 25, battleBackgroundUpDown.Location.Y - 8);
+
+
             if (headerListBox.Items.Count > 0)
             {
                 headerListBox.SelectedIndex = 0;
             }
 
             // Build script-to-headers mapping for Script Editor message tooltips
-            BuildScriptToHeadersMapping(headerCount);
+            //BuildScriptToHeadersMapping(headerCount);
 
             Helpers.statusLabelMessage();
         }
@@ -178,9 +204,9 @@ namespace DSPRE.Editors
         {
             SetupHeaderEditor(parent);
 
-            if (headerID >= 0 && headerID < headerListBox.Items.Count)
+            /*if (headerID >= 0 && headerID < headerListBox.Items.Count)
             {
-                headerListBox.SelectedIndex = headerID;
+                headerListBox.SelectedIndex = new List<string>(_parent.decompInfo.headerMap.Keys()).IndexOf(headerID);
             }
 
             if (EditorPanels.PopoutRegistry.TryGetHost(this, out var host))
@@ -190,7 +216,7 @@ namespace DSPRE.Editors
             else
             {
                 EditorPanels.mainTabControl.SelectedTab = EditorPanels.headerEditorTabPage;
-            }
+            }*/
         }
 
         private void openWildEditorWithIdButtonClick(object sender, EventArgs e)
@@ -289,7 +315,8 @@ namespace DSPRE.Editors
 
         private void CreateSupportingFiles()
         {
-            // Text Archive
+            /*
+                        // Text Archive
             EditorPanels.textEditor.SetupTextEditor(_parent);
             int archiveID = EditorPanels.textEditor.AddArchive();
             currentHeader.textArchiveID = (ushort)archiveID;
@@ -307,7 +334,7 @@ namespace DSPRE.Editors
             // Event File
             EditorPanels.eventEditor.SetupEventEditor(_parent);
             int eventFileID = EditorPanels.eventEditor.AddEventFile();
-            currentHeader.eventFileID = (ushort)eventFileID;
+            currentHeader.eventFileID = (ushort)eventFileID;*/
         }
 
         private void removeLastHeaderBTN_Click(object sender, EventArgs e)
@@ -345,7 +372,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.areaDataID = (byte)areaDataUpDown.Value;
+            currentHeader.AreaDataId = Convert.ToInt32(areaDataUpDown.Value);
         }
         private void internalNameBox_TextChanged(object sender, EventArgs e)
         {
@@ -372,6 +399,7 @@ namespace DSPRE.Editors
             }
 
             string imageName;
+            /**
             switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
@@ -387,14 +415,18 @@ namespace DSPRE.Editors
                     areaIconPictureBox.Image = (Image)Properties.Resources.ResourceManager.GetObject(imageName);
                     break;
             }
+            */
+            currentHeader.PopupStyle = _parent.decompInfo.HeaderDataIndices.MapLabels[areaIconComboBox.SelectedIndex];
+            imageName = "areaicon0" + areaIconComboBox.SelectedIndex.ToString();
+            areaIconPictureBox.Image = (Image)Properties.Resources.ResourceManager.GetObject(imageName);
         }
         private void eventFileUpDown_ValueChanged(object sender, EventArgs e)
         {
-            if (Helpers.HandlersDisabled || currentHeader == null)
+            /*if (Helpers.HandlersDisabled || currentHeader == null)
             {
                 return;
             }
-            currentHeader.eventFileID = (ushort)eventFileUpDown.Value;
+            currentHeader.eventFileID = (ushort)eventFileUpDown.Value;*/
         }
         private void battleBackgroundUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -402,7 +434,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.battleBackground = (byte)battleBackgroundUpDown.Value;
+            currentHeader.BattleBackground = _parent.decompInfo.HeaderDataIndices.BattleBackgrounds[Convert.ToInt32(battleBackgroundUpDown.Value)];
         }
         private void followModeComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -411,11 +443,11 @@ namespace DSPRE.Editors
                 return;
             }
 
-            if (RomInfo.gameFamily == GameFamilies.HGSS)
+            /*if (RomInfo.gameFamily == GameFamilies.HGSS)
             {
                 HeaderHGSS currentHeaderHGSS = (HeaderHGSS)currentHeader;
                 currentHeaderHGSS.followMode = (byte)followModeComboBox.SelectedIndex;
-            }
+            }*/
         }
 
         private void momCallIntroParamUpDown_ValueChanged(object sender, EventArgs e)
@@ -424,10 +456,10 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            if (RomInfo.gameFamily == GameFamilies.HGSS)
+            /*if (RomInfo.gameFamily == GameFamilies.HGSS)
             {
                 ((HeaderHGSS)currentHeader).momCallIntroParam = (byte)momCallIntroParamUpDown.Value;
-            }
+            }*/
         }
 
         private void kantoRadioButton_CheckedChanged(object sender, EventArgs e)
@@ -436,11 +468,11 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            if (RomInfo.gameFamily == GameFamilies.HGSS)
+            /*if (RomInfo.gameFamily == GameFamilies.HGSS)
             {
                 HeaderHGSS currentHeaderHGSS = (HeaderHGSS)currentHeader;
                 currentHeaderHGSS.kantoFlag = kantoRadioButton.Checked;
-            }
+            }*/
         }
         private void headerFlagsCheckBoxes_CheckedChanged(object sender, EventArgs e)
         {
@@ -449,6 +481,7 @@ namespace DSPRE.Editors
                 return;
             }
 
+            /*
             byte flagVal = 0;
             if (flag0CheckBox.Checked)
                 flagVal += (byte)Math.Pow(2, 0);
@@ -471,7 +504,12 @@ namespace DSPRE.Editors
                 if (flag6CheckBox.Checked)
                     flagVal += (byte)Math.Pow(2, 6);
             }
-            currentHeader.flags = flagVal;
+            currentHeader.flags = flagVal;*/
+            currentHeader.IsBikeAllowed = flag0CheckBox.Checked;
+            currentHeader.IsRunningAllowed = flag1CheckBox.Checked;
+            currentHeader.IsEscapeRopeAllowed = flag2CheckBox.Checked;
+            currentHeader.IsFlyAllowed = flag3CheckBox.Checked;
+
         }
         private void headerListBox_SelectedValueChanged(object sender, EventArgs e)
         {
@@ -480,22 +518,32 @@ namespace DSPRE.Editors
                 return;
             }
 
-            /* Obtain current header ID from listbox*/
+            /*// Obtain current header ID from listbox
             if (!ushort.TryParse(headerListBox.SelectedItem.ToString().Substring(0, 3), out ushort headerNumber))
             {
                 headerListBox.SelectedIndex = -1;
                 return;
             }
 
-            /* Check if dynamic headers patch has been applied, and load header from arm9 or a/0/5/0 accordingly */
-            if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
+            // Check if dynamic headers patch has been applied, and load header from arm9 or a/0/5/0 accordingly             if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
             {
                 currentHeader = MapHeader.LoadFromFile(RomInfo.gameDirs[DirNames.dynamicHeaders].unpackedDir + "\\" + headerNumber.ToString("D4"), headerNumber, 0);
             }
             else
             {
                 currentHeader = MapHeader.LoadFromARM9(headerNumber);
+            }*/
+
+            //headerListBox.SelectedIndex = _parent.decompInfo.HeaderDataIndices.MapHeaderIds.IndexOf(headerListBox.SelectedItem.ToString());
+            AppLogger.Info($"Selected index is {headerListBox.SelectedIndex}");
+            string headerIdLwk = _parent.decompInfo.HeaderDataIndices.MapHeaderIds[Convert.ToInt32(headerListBox.SelectedIndex)];
+            AppLogger.Info($"Selected header ID is {headerIdLwk}");
+            if (!_parent.decompInfo.HeaderMap.TryGetValue(headerIdLwk, out currentHeader))
+            {
+                AppLogger.Info("No header found.");
+                currentHeader = null;
             }
+            AppLogger.Info($"Current Header is {currentHeader}");
             RefreshHeaderEditorFields();
         }
 
@@ -507,29 +555,30 @@ namespace DSPRE.Editors
                 return;
             }
 
-            internalNameBox.Text = internalNames[currentHeader.ID];
-            matrixUpDown.Value = currentHeader.matrixID;
-            areaDataUpDown.Value = currentHeader.areaDataID;
-            scriptFileUpDown.Value = currentHeader.scriptFileID;
-            levelScriptUpDown.Value = currentHeader.levelScriptID;
-            eventFileUpDown.Value = currentHeader.eventFileID;
-            textFileUpDown.Value = currentHeader.textArchiveID;
-            wildPokeUpDown.Value = currentHeader.wildPokemon;
-            weatherUpDown.Value = currentHeader.weatherID;
-            cameraUpDown.Value = currentHeader.cameraAngleID;
-            battleBackgroundUpDown.Value = currentHeader.battleBackground;
+            //internalNameBox.Text = internalNames[currentHeader.HeaderId];
+            matrixUpDown.Value = _parent.decompInfo.getMatrixMapGroupNames().IndexOf(currentHeader.MapMatrixGroup);
+            areaDataUpDown.Value = currentHeader.AreaDataId;
+            //scriptFileUpDown.Value = currentHeader.scriptFileID;
+            //levelScriptUpDown.Value = currentHeader.levelScriptID;
+            //eventFileUpDown.Value = currentHeader.eventFileID;
+            textFileUpDown.Value = _parent.decompInfo.HeaderDataIndices.TextBanks.IndexOf(currentHeader.TextBank);
+            //wildPokeUpDown.Value = currentHeader.wildPokemon;
+            weatherUpDown.Value = _parent.decompInfo.HeaderDataIndices.WeatherTypes.IndexOf(currentHeader.Weather);
+            cameraUpDown.Value = _parent.decompInfo.HeaderDataIndices.CameraTypes.IndexOf(currentHeader.CameraType);
+            battleBackgroundUpDown.Value = _parent.decompInfo.HeaderDataIndices.BattleBackgrounds.IndexOf(currentHeader.BattleBackground);
 
-            if (RomInfo.gameFamily == GameFamilies.HGSS)
+            /*            if (RomInfo.gameFamily == GameFamilies.HGSS)
             {
                 areaSettingsComboBox.SelectedIndex = ((HeaderHGSS)currentHeader).locationType;
-            }
+            }*/
 
-            openWildEditorWithIdButton.Enabled = currentHeader.wildPokemon != RomInfo.nullEncounterID;
+            //openWildEditorWithIdButton.Enabled = currentHeader.wildPokemon != RomInfo.nullEncounterID;
+            openWildEditorWithIdButton.Enabled = false;
 
             /* Setup controls for fields with version-specific differences */
             try
             {
-                switch (RomInfo.gameFamily)
+                /*switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
                         {
@@ -568,10 +617,17 @@ namespace DSPRE.Editors
                             johtoRadioButton.Checked = !h.kantoFlag;
                             break;
                         }
-                }
+                }*/
+                areaIconComboBox.SelectedIndex = _parent.decompInfo.HeaderDataIndices.MapLabels.IndexOf(currentHeader.PopupStyle);
+                locationNameComboBox.SelectedIndex = _parent.decompInfo.HeaderDataIndices.LocationNameDataIndexOf(currentHeader.LocationName);
+                musicDayUpDown.Value = _parent.decompInfo.HeaderDataIndices.SoundFiles.IndexOf(currentHeader.MusicDay);
+                musicNightUpDown.Value = _parent.decompInfo.HeaderDataIndices.SoundFiles.IndexOf(currentHeader.MusicNight);
+                //areaSettingsComboBox.SelectedIndex = areaSettingsComboBox.FindString("[" + $"{currentHeader.locationSpecifier:D3}");
+               
             }
-            catch (ArgumentOutOfRangeException)
+            catch (ArgumentOutOfRangeException e)
             {
+                AppLogger.Error(e.ToString());
                 MessageBox.Show("This header contains an irregular/unsupported field.", "Error loading header file", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             RefreshFlags();
@@ -580,6 +636,7 @@ namespace DSPRE.Editors
         }
         private void RefreshFlags()
         {
+            /*
             BitArray ba = new BitArray(new byte[] { currentHeader.flags });
 
             flag0CheckBox.Checked = ba[0];
@@ -592,7 +649,11 @@ namespace DSPRE.Editors
                 flag4CheckBox.Checked = ba[4];
                 flag5CheckBox.Checked = ba[5];
                 flag6CheckBox.Checked = ba[6];
-            }
+            }*/
+            flag0CheckBox.Checked = currentHeader.IsBikeAllowed;
+            flag1CheckBox.Checked = currentHeader.IsRunningAllowed;
+            flag2CheckBox.Checked = currentHeader.IsEscapeRopeAllowed;
+            flag3CheckBox.Checked = currentHeader.IsFlyAllowed;
         }
 
         private void headerListBox_Leave(object sender, EventArgs e)
@@ -605,11 +666,11 @@ namespace DSPRE.Editors
         }
         private void levelScriptUpDown_ValueChanged(object sender, EventArgs e)
         {
-            if (Helpers.HandlersDisabled || currentHeader == null)
+            /*if (Helpers.HandlersDisabled || currentHeader == null)
             {
                 return;
             }
-            currentHeader.levelScriptID = (ushort)levelScriptUpDown.Value;
+            currentHeader.levelScriptID = (ushort)levelScriptUpDown.Value;*/
         }
         private void mapNameComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -618,6 +679,7 @@ namespace DSPRE.Editors
                 return;
             }
 
+            /*
             switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
@@ -630,6 +692,9 @@ namespace DSPRE.Editors
                     ((HeaderHGSS)currentHeader).locationName = (byte)locationNameComboBox.SelectedIndex;
                     break;
             }
+            */
+            
+            currentHeader.LocationName = _parent.decompInfo.HeaderDataIndices.LocationNames[locationNameComboBox.SelectedIndex].LocationNameId;
         }
         private void matrixUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -637,7 +702,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.matrixID = (ushort)matrixUpDown.Value;
+            currentHeader.MapMatrixGroup = _parent.decompInfo.getMatrixMapGroupNames()[Convert.ToInt32(matrixUpDown.Value)];
         }
 
         private void openScriptButton_Click(object sender, EventArgs e)
@@ -656,6 +721,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
+            /*
             switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
@@ -667,7 +733,8 @@ namespace DSPRE.Editors
                 default:
                     currentHeader.musicDayID = (ushort)(musicDayUpDown.Value = PokeDatabase.MusicDB.HGSSMusicDict.Keys.ElementAt(musicDayComboBox.SelectedIndex));
                     break;
-            }
+            }*/
+            currentHeader.MusicDay =  _parent.decompInfo.HeaderDataIndices.SoundFiles[musicDayComboBox.SelectedIndex];
         }
         private void musicNightComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -676,6 +743,7 @@ namespace DSPRE.Editors
                 return;
             }
 
+            /*
             switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
@@ -688,6 +756,8 @@ namespace DSPRE.Editors
                     currentHeader.musicNightID = (ushort)(musicNightUpDown.Value = PokeDatabase.MusicDB.HGSSMusicDict.Keys.ElementAt(musicNightComboBox.SelectedIndex));
                     break;
             }
+            */
+            currentHeader.MusicNight =  _parent.decompInfo.HeaderDataIndices.SoundFiles[musicDayComboBox.SelectedIndex];
         }
         private void musicDayUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -697,11 +767,13 @@ namespace DSPRE.Editors
             }
 
             Helpers.DisableHandlers();
-            ushort updValue = (ushort)((NumericUpDown)sender).Value;
-            currentHeader.musicDayID = updValue;
+            int updValue = Convert.ToInt32(((NumericUpDown)sender).Value);
+            currentHeader.MusicDay = _parent.decompInfo.HeaderDataIndices.SoundFiles[updValue];
+            
             try
             {
-                switch (RomInfo.gameFamily)
+                musicDayComboBox.SelectedItem = _parent.decompInfo.HeaderDataIndices.SoundFiles[updValue];
+                /*switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
                         musicDayComboBox.SelectedItem = PokeDatabase.MusicDB.DPMusicDict[updValue];
@@ -712,9 +784,9 @@ namespace DSPRE.Editors
                     default:
                         musicDayComboBox.SelectedItem = PokeDatabase.MusicDB.HGSSMusicDict[updValue];
                         break;
-                }
+                }*/
             }
-            catch (KeyNotFoundException)
+            catch (IndexOutOfRangeException)
             {
                 musicDayComboBox.SelectedItem = null;
             }
@@ -728,11 +800,12 @@ namespace DSPRE.Editors
             }
 
             Helpers.DisableHandlers();
-            ushort updValue = (ushort)((NumericUpDown)sender).Value;
-            currentHeader.musicNightID = updValue;
+            int updValue = Convert.ToInt32(((NumericUpDown)sender).Value);
+            currentHeader.MusicNight = _parent.decompInfo.HeaderDataIndices.SoundFiles[updValue];
             try
             {
-                switch (RomInfo.gameFamily)
+                musicNightComboBox.SelectedItem = _parent.decompInfo.HeaderDataIndices.SoundFiles[updValue];
+                /*switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
                         musicNightComboBox.SelectedItem = PokeDatabase.MusicDB.DPMusicDict[updValue];
@@ -743,9 +816,9 @@ namespace DSPRE.Editors
                     default:
                         musicNightComboBox.SelectedItem = PokeDatabase.MusicDB.HGSSMusicDict[updValue];
                         break;
-                }
+                }*/
             }
-            catch (KeyNotFoundException)
+            catch (IndexOutOfRangeException)
             {
                 musicNightComboBox.SelectedItem = null;
             }
@@ -757,7 +830,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            ((HeaderHGSS)currentHeader).worldmapX = (byte)worldmapXCoordUpDown.Value;
+            //((HeaderHGSS)currentHeader).worldmapX = (byte)worldmapXCoordUpDown.Value;
         }
         private void worldmapYCoordUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -765,7 +838,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            ((HeaderHGSS)currentHeader).worldmapY = (byte)worldmapYCoordUpDown.Value;
+            //((HeaderHGSS)currentHeader).worldmapY = (byte)worldmapYCoordUpDown.Value;
         }
         private void updateWeatherPicAndComboBox()
         {
@@ -776,9 +849,9 @@ namespace DSPRE.Editors
 
             /* Update Weather Combobox*/
             Helpers.DisableHandlers();
-            try
+            if (currentHeader != null)
             {
-                switch (RomInfo.gameFamily)
+                /*switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
                         weatherComboBox.SelectedItem = PokeDatabase.Weather.DPWeatherDict[currentHeader.weatherID];
@@ -789,9 +862,10 @@ namespace DSPRE.Editors
                     default:
                         weatherComboBox.SelectedItem = PokeDatabase.Weather.HGSSWeatherDict[currentHeader.weatherID];
                         break;
-                }
+                }*/
+                weatherComboBox.SelectedItem = currentHeader.Weather;
             }
-            catch (KeyNotFoundException)
+            else
             {
                 weatherComboBox.SelectedItem = null;
             }
@@ -800,6 +874,7 @@ namespace DSPRE.Editors
             /* Update Weather Picture */
             try
             {
+                /*
                 Dictionary<byte[], string> dict;
                 switch (RomInfo.gameFamily)
                 {
@@ -813,11 +888,14 @@ namespace DSPRE.Editors
                         dict = PokeDatabase.System.WeatherPics.hgssweatherImageDict;
                         break;
                 }
+                */
 
+                Dictionary<int[], string> dict = PokeDatabase.System.WeatherPics.ptDecompWeatherImageDict;
                 bool found = false;
-                foreach (KeyValuePair<byte[], string> dictEntry in dict)
+                AppLogger.Info($"Current weather value: {weatherUpDown.Value}");
+                foreach (KeyValuePair<int[], string> dictEntry in dict)
                 {
-                    if (Array.IndexOf(dictEntry.Key, (byte)weatherUpDown.Value) >= 0)
+                    if (Array.IndexOf(dictEntry.Key, Convert.ToInt32(weatherUpDown.Value)) >= 0)
                     {
                         weatherPictureBox.Image = (Image)Properties.Resources.ResourceManager.GetObject(dictEntry.Value);
                         found = true;
@@ -827,8 +905,9 @@ namespace DSPRE.Editors
                 if (!found)
                     throw new KeyNotFoundException();
             }
-            catch (KeyNotFoundException)
+            catch (KeyNotFoundException e)
             {
+                AppLogger.Error(e.ToString());
                 weatherPictureBox.Image = null;
             }
         }
@@ -841,22 +920,23 @@ namespace DSPRE.Editors
 
             /* Update Camera Combobox*/
             Helpers.DisableHandlers();
-            try
+            if (currentHeader != null)
             {
-                switch (RomInfo.gameFamily)
+                /*switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
-                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.DPPtCameraDict[currentHeader.cameraAngleID];
+                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.DPPtCameraDict[currentHeader.CameraType];
                         break;
                     case GameFamilies.Plat:
-                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.DPPtCameraDict[currentHeader.cameraAngleID];
+                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.DPPtCameraDict[currentHeader.CameraType];
                         break;
                     default:
-                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.HGSSCameraDict[currentHeader.cameraAngleID];
+                        cameraComboBox.SelectedItem = PokeDatabase.CameraAngles.HGSSCameraDict[currentHeader.CameraType];
                         break;
-                }
+                }*/
+                cameraComboBox.SelectedItem = currentHeader.CameraType;
             }
-            catch (KeyNotFoundException)
+            else
             {
                 cameraComboBox.SelectedItem = null;
             }
@@ -866,21 +946,24 @@ namespace DSPRE.Editors
             string imageName;
             try
             {
+                /*
                 switch (RomInfo.gameFamily)
                 {
                     case GameFamilies.DP:
-                        currentHeader.cameraAngleID = (byte)cameraComboBox.SelectedIndex;
+                        currentHeader.CameraType = (byte)cameraComboBox.SelectedIndex;
                         imageName = "dpcamera" + cameraUpDown.Value.ToString();
                         break;
                     case GameFamilies.Plat:
-                        currentHeader.cameraAngleID = (byte)cameraComboBox.SelectedIndex;
+                        currentHeader.CameraType = (byte)cameraComboBox.SelectedIndex;
                         imageName = "ptcamera" + cameraUpDown.Value.ToString();
                         break;
                     default:
-                        currentHeader.cameraAngleID = (byte)cameraComboBox.SelectedIndex;
+                        currentHeader.CameraType = (byte)cameraComboBox.SelectedIndex;
                         imageName = "hgsscamera" + cameraUpDown.Value.ToString();
                         break;
-                }
+                }*/
+                currentHeader.CameraType = _parent.decompInfo.HeaderDataIndices.CameraTypes[cameraComboBox.SelectedIndex];
+                imageName = "ptcamera" + cameraUpDown.Value.ToString();
                 cameraPictureBox.Image = (Image)Properties.Resources.ResourceManager.GetObject(imageName);
             }
             catch (NullReferenceException)
@@ -896,7 +979,7 @@ namespace DSPRE.Editors
                 return;
             }
 
-            switch (RomInfo.gameFamily)
+            /*switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
                     weatherUpDown.Value = PokeDatabase.Weather.DPWeatherDict.Keys.ElementAt(weatherComboBox.SelectedIndex);
@@ -907,8 +990,9 @@ namespace DSPRE.Editors
                 default:
                     weatherUpDown.Value = PokeDatabase.Weather.HGSSWeatherDict.Keys.ElementAt(weatherComboBox.SelectedIndex);
                     break;
-            }
-            currentHeader.weatherID = (byte)weatherUpDown.Value;
+            }*/
+            
+            weatherUpDown.Value = weatherComboBox.SelectedIndex;
         }
         private void weatherUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -916,7 +1000,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.weatherID = (byte)weatherUpDown.Value;
+            currentHeader.Weather = _parent.decompInfo.HeaderDataIndices.WeatherTypes[Convert.ToInt32(weatherUpDown.Value)];
             updateWeatherPicAndComboBox();
         }
         private void cameraComboBox_SelectedIndexChanged(object sender, EventArgs e)
@@ -926,6 +1010,7 @@ namespace DSPRE.Editors
                 return;
             }
 
+            /*
             switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
@@ -938,7 +1023,9 @@ namespace DSPRE.Editors
                     cameraUpDown.Value = PokeDatabase.CameraAngles.HGSSCameraDict.Keys.ElementAt(cameraComboBox.SelectedIndex);
                     break;
             }
-            currentHeader.cameraAngleID = (byte)cameraUpDown.Value;
+            */
+            cameraUpDown.Value = cameraComboBox.SelectedIndex;
+            currentHeader.CameraType = _parent.decompInfo.HeaderDataIndices.CameraTypes[cameraComboBox.SelectedIndex];
         }
         private void cameraUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -946,7 +1033,7 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.cameraAngleID = (byte)cameraUpDown.Value;
+            currentHeader.CameraType = _parent.decompInfo.HeaderDataIndices.CameraTypes[Convert.ToInt32(cameraUpDown.Value)];
             updateCameraPicAndComboBox();
         }
         private void openAreaDataButton_Click(object sender, EventArgs e)
@@ -1012,7 +1099,7 @@ namespace DSPRE.Editors
                 {
                     for (int j = 0; j < EditorPanels.matrixEditor.headersGridView.ColumnCount; j++)
                     {
-                        if (currentHeader.ID.ToString() == EditorPanels.matrixEditor.headersGridView.Rows[i].Cells[j].Value.ToString())
+                        if (currentHeader.HeaderId.ToString() == EditorPanels.matrixEditor.currentMatrix.mapMatrix[i, j].owHeaderId)
                         {
                             EditorPanels.matrixEditor.headersGridView.CurrentCell = EditorPanels.matrixEditor.headersGridView.Rows[i].Cells[j];
                             return;
@@ -1027,14 +1114,14 @@ namespace DSPRE.Editors
         }
         private void saveHeaderButton_Click(object sender, EventArgs e)
         {
-            /* Check if dynamic headers patch has been applied, and save header to arm9 or a/0/5/0 accordingly */
+            /* Check if dynamic headers patch has been applied, and save header to arm9 or a/0/5/0 accordingly
             if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
             {
-                DSUtils.WriteToFile(RomInfo.gameDirs[DirNames.dynamicHeaders].unpackedDir + "\\" + currentHeader.ID.ToString("D4"), currentHeader.ToByteArray(), 0, 0, fmode: FileMode.Create);
+                DSUtils.WriteToFile(RomInfo.gameDirs[DirNames.dynamicHeaders].unpackedDir + "\\" + currentHeader.HeaderId.ToString(), currentHeader.ToByteArray(), 0, 0, fmode: FileMode.Create);
             }
             else
             {
-                uint headerOffset = (uint)(RomInfo.headerTableOffset + MapHeader.length * currentHeader.ID);
+                uint headerOffset = (uint)(RomInfo.headerTableOffset + MapHeader.length * currentHeader.HeaderId);
                 ARM9.WriteBytes(currentHeader.ToByteArray(), headerOffset);
             }
             Helpers.DisableHandlers();
@@ -1042,7 +1129,7 @@ namespace DSPRE.Editors
             updateCurrentInternalName();
             updateHeaderNameShown(headerListBox.SelectedIndex);
             headerListBox.Focus();
-            Helpers.EnableHandlers();
+            Helpers.EnableHandlers();*/
         }
         private byte[] StringToInternalName(string text)
         {
@@ -1054,8 +1141,8 @@ namespace DSPRE.Editors
         }
         private void updateCurrentInternalName()
         {
-            /* Update internal name according to internalNameBox text*/
-            ushort headerID = currentHeader.ID;
+            /* Update internal name according to internalNameBox text
+            ushort headerID = currentHeader.HeaderId;
 
             using (DSUtils.EasyWriter writer = new DSUtils.EasyWriter(RomInfo.internalNamesPath, headerID * RomInfo.internalNameLength))
             {
@@ -1077,13 +1164,13 @@ namespace DSPRE.Editors
                 return;
             }
 
-            EditorPanels.eventEditor.eventEditorWarpHeaderListBox.Items[headerID] = elem;
+            EditorPanels.eventEditor.eventEditorWarpHeaderListBox.Items[headerID] = elem;*/
 
         }
         private void updateHeaderNameShown(int thisIndex)
         {
             Helpers.DisableHandlers();
-            string val = (string)(headerListBox.Items[thisIndex] = headerListBoxNames[currentHeader.ID]);
+            string val = (string)(headerListBox.Items[thisIndex] = currentHeader.HeaderId);
             if (EditorPanels.eventEditor.eventEditorIsReady)
             {
                 EditorPanels.eventEditor.eventEditorWarpHeaderListBox.Items[thisIndex] = val;
@@ -1250,7 +1337,8 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.scriptFileID = (ushort)scriptFileUpDown.Value;
+            AppLogger.Info("Script changing disabled until later.");
+            // currentHeader.scriptFileID = (ushort)scriptFileUpDown.Value;
         }
         private void areaSettingsComboBox_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -1259,7 +1347,7 @@ namespace DSPRE.Editors
                 return;
             }
 
-            switch (RomInfo.gameFamily)
+            /*switch (RomInfo.gameFamily)
             {
                 case GameFamilies.DP:
                 case GameFamilies.Plat:
@@ -1269,7 +1357,7 @@ namespace DSPRE.Editors
                     HeaderHGSS ch = (HeaderHGSS)currentHeader;
                     ch.locationType = (byte)areaSettingsComboBox.SelectedIndex;
                     break;
-            }
+            }*/
         }
         private void textFileUpDown_ValueChanged(object sender, EventArgs e)
         {
@@ -1277,7 +1365,8 @@ namespace DSPRE.Editors
             {
                 return;
             }
-            currentHeader.textArchiveID = (ushort)textFileUpDown.Value;
+            AppLogger.Info("Text changing disabled until later.");
+            // currentHeader.textArchiveID = (ushort)textFileUpDown.Value;
         }
 
         private void wildPokeUpDown_ValueChanged(object sender, EventArgs e)
@@ -1287,7 +1376,9 @@ namespace DSPRE.Editors
                 return;
             }
 
-            currentHeader.wildPokemon = (ushort)wildPokeUpDown.Value;
+            AppLogger.Info("Wild pokemon changing disabled until later.");
+
+            /*currentHeader.wildPokemon = (ushort)wildPokeUpDown.Value;
             if (wildPokeUpDown.Value == RomInfo.nullEncounterID)
             {
                 wildPokeUpDown.ForeColor = Color.Red;
@@ -1300,7 +1391,7 @@ namespace DSPRE.Editors
             if (currentHeader.wildPokemon == RomInfo.nullEncounterID)
                 openWildEditorWithIdButton.Enabled = false;
             else
-                openWildEditorWithIdButton.Enabled = true;
+                openWildEditorWithIdButton.Enabled = true;*/
         }
         private void importHeaderFromFileButton_Click(object sender, EventArgs e)
         {
@@ -1313,13 +1404,13 @@ namespace DSPRE.Editors
                 return;
             }
 
-            MapHeader h = null;
+            DecompMapHeaderInfo h = null;
             try
             {
-                if (new FileInfo(of.FileName).Length > 48)
-                    throw new FileFormatException();
-
-                h = MapHeader.LoadFromFile(of.FileName, currentHeader.ID, 0);
+     
+                string directory = new FileInfo(of.FileName).DirectoryName;
+                string fileName = new FileInfo(of.FileName).Name;
+                h = DecompMapHeaderInfo.FromJson(directory, fileName);
                 if (h == null)
                     throw new FileFormatException();
 
@@ -1335,12 +1426,12 @@ namespace DSPRE.Editors
             /* Check if dynamic headers patch has been applied, and save header to arm9 or a/0/5/0 accordingly */
             if (PatchToolboxDialog.flag_DynamicHeadersPatchApplied || PatchToolboxDialog.CheckFilesDynamicHeadersPatchApplied())
             {
-                DSUtils.WriteToFile(RomInfo.gameDirs[DirNames.dynamicHeaders].unpackedDir + "\\" + currentHeader.ID.ToString("D4"), currentHeader.ToByteArray(), 0, 0, fmode: FileMode.Create);
+                //DSUtils.WriteToFile(RomInfo.gameDirs[DirNames.dynamicHeaders].unpackedDir + "\\" + currentHeader.HeaderId.ToString(), currentHeader.ToByteArray(), 0, 0, fmode: FileMode.Create);
             }
             else
             {
-                uint headerOffset = (uint)(RomInfo.headerTableOffset + MapHeader.length * currentHeader.ID);
-                ARM9.WriteBytes(currentHeader.ToByteArray(), headerOffset);
+                //uint headerOffset = (uint)(RomInfo.headerTableOffset + MapHeader.length * currentHeader.HeaderId);
+                //ARM9.WriteBytes(currentHeader.ToByteArray(), headerOffset);
             }
 
             try
@@ -1362,7 +1453,7 @@ namespace DSPRE.Editors
             SaveFileDialog sf = new SaveFileDialog
             {
                 Filter = MapHeader.DefaultFilter,
-                FileName = "Header " + currentHeader.ID + " - " + internalNames[currentHeader.ID] + " (" + locationNameComboBox.SelectedItem.ToString() + ")"
+                //FileName = "Header " + currentHeader.HeaderId + " - " + internalNames[currentHeader.HeaderId] + " (" + locationNameComboBox.SelectedItem.ToString() + ")"
             };
 
             if (sf.ShowDialog(this) != DialogResult.OK)
@@ -1372,10 +1463,10 @@ namespace DSPRE.Editors
 
             using (DSUtils.EasyWriter writer = new DSUtils.EasyWriter(sf.FileName))
             {
-                writer.Write(currentHeader.ToByteArray()); //Write full header
+                //writer.Write(currentHeader.ToByteArray()); //Write full header
                 writer.Write((byte)0x00); //Padding
                 writer.Write(Encoding.UTF8.GetBytes("INTNAME")); //Signature
-                writer.Write(Encoding.UTF8.GetBytes(internalNames[currentHeader.ID])); //Save Internal name
+                //writer.Write(Encoding.UTF8.GetBytes(internalNames[currentHeader.HeaderId])); //Save Internal name
             }
         }
 
@@ -1434,8 +1525,8 @@ namespace DSPRE.Editors
             worldmapXCoordCopy = worldmapXCoordUpDown.Value;
             worldmapYCoordCopy = worldmapYCoordUpDown.Value;
 
-            battleBGCopy = battleBackgroundUpDown.Value;
-            flagsCopy = currentHeader.flags;
+            //battleBGCopy = battleBackgroundUpDown.Value;
+            //flagsCopy = //currentHeader.flags;
             followingPokeCopy = followModeComboBox.SelectedIndex;
             kantoFlagCopy = kantoRadioButton.Checked;
 
@@ -1558,8 +1649,8 @@ namespace DSPRE.Editors
         }
         private void copyMapSettingsButton_Click(object sender, EventArgs e)
         {
-            flagsCopy = currentHeader.flags;
-            battleBGCopy = currentHeader.battleBackground;
+            //flagsCopy = //currentHeader.flags;
+            //battleBGCopy = currentHeader.BattleBackground;
             followingPokeCopy = followModeComboBox.SelectedIndex;
             kantoFlagCopy = kantoRadioButton.Checked;
             pasteMapSettingsButton.Enabled = true;
@@ -1597,7 +1688,7 @@ namespace DSPRE.Editors
             matrixUpDown.Value = matrixCopy;
             areaDataUpDown.Value = areadataCopy;
 
-            currentHeader.flags = flagsCopy;
+            ////currentHeader.flags = flagsCopy;
             worldmapXCoordUpDown.Value = worldmapXCoordCopy;
             worldmapYCoordUpDown.Value = worldmapYCoordCopy;
             battleBackgroundUpDown.Value = battleBGCopy;
@@ -1673,7 +1764,7 @@ namespace DSPRE.Editors
         }
         private void pasteMapSettingsButton_Click(object sender, EventArgs e)
         {
-            currentHeader.flags = flagsCopy;
+            //currentHeader.flags = flagsCopy;
             battleBackgroundUpDown.Value = battleBGCopy;
 
             followModeComboBox.SelectedIndex = followingPokeCopy;
