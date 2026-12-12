@@ -13,6 +13,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
 
 namespace DSPRE.Editors
@@ -606,7 +607,8 @@ namespace DSPRE.Editors
             textEditorDataGridView.Rows.Clear();
             if (currentTextArchive is null || readAgain)
             {
-                currentTextArchive = new TextArchive(selectTextFileComboBox.SelectedIndex);
+                string selectedString = (string)selectTextFileComboBox.SelectedItem;
+                currentTextArchive = new TextArchive(selectedString, _parent.decompInfo);
             }
 
             // Text Archive loaded, reset dirty flag
@@ -852,8 +854,10 @@ namespace DSPRE.Editors
                 var _ = selectTextFileComboBox.Handle;
             }
 
-            string unpackedPath = RomInfo.gameDirs[DirNames.textArchives].unpackedDir;
-            string expandedPath = TextConverter.GetExpandedFolderPath();
+            //string unpackedPath = RomInfo.gameDirs[DirNames.textArchives].unpackedDir;
+            //string expandedPath = TextConverter.GetExpandedFolderPath();
+
+            string expandedPath = Path.Combine(_parent.decompInfo.ResourceFolderName, "text");
 
             int maxProgress = 100;
 
@@ -873,7 +877,7 @@ namespace DSPRE.Editors
                     // Unpack text archives, JSON files will only be overwritten if they are missing or older
                     loadingForm.Invoke((Action)(() => loadingForm.UpdateStatusAndProgress(progress, "Unpacking text archives...")));
 
-                    // Create expanded directory if it doesn't exist
+                    /*// Create expanded directory if it doesn't exist
                     if (!Directory.Exists(expandedPath))
                     {
                         Directory.CreateDirectory(expandedPath);
@@ -887,14 +891,14 @@ namespace DSPRE.Editors
                     if (!Directory.Exists(unpackedPath)) 
                     {
                         Directory.CreateDirectory(unpackedPath);
-                    }
+                    }*/
 
                     progress = 20;
 
                     loadingForm.Invoke((Action)(() => loadingForm.UpdateStatusAndProgress(progress, "Converting to JSON format...")));
-                    TextConverter.FolderToJSON(unpackedPath, expandedPath, CharMapManager.GetCharMapPath());
+                    //TextConverter.FolderToJSON(unpackedPath, expandedPath, CharMapManager.GetCharMapPath());
 
-                    // If converting legacy plain text files is enabled, check if the expanded folder contains any .txt files
+                    /*// If converting legacy plain text files is enabled, check if the expanded folder contains any .txt files
                     if (SettingsManager.Settings.convertLegacyText)
                     {
                         var txtFiles = Directory.GetFiles(expandedPath, "*.txt", SearchOption.TopDirectoryOnly);
@@ -948,7 +952,7 @@ namespace DSPRE.Editors
                                 }));
                             }
                         }
-                    } // End legacy .txt conversion
+                    } // End legacy .txt conversion*/
 
                     progress += 50;
                     loadingForm.Invoke((Action)(() => loadingForm.UpdateStatusAndProgress(progress, "Populating text archive list...")));
@@ -960,16 +964,19 @@ namespace DSPRE.Editors
                         selectTextFileComboBox.Items.Clear();
                     }));
 
-                    int textCount = _parent.romInfo.GetTextArchivesCount();
+                    Dictionary<string, List<DecompTextData>> textBank = _parent.decompInfo.TextBank;
+                    int textCount = textBank.Count;
                     int baseProgress = progress;
-                    for (int i = 0; i < textCount; i++)
+                    int i = 0;
+                    foreach (KeyValuePair<string, List<DecompTextData>> item in _parent.decompInfo.TextBank)
                     {
                         // Due to the way DSPRE is built all archives need to be added to the combobox, regardless of whether they are actually present or not
                         // This is a potential point for improvement
-                        selectTextFileComboBox.Invoke((Action)(() => selectTextFileComboBox.Items.Add("Text Archive " + i)));
+                        selectTextFileComboBox.Invoke((Action)(() => selectTextFileComboBox.Items.Add(item.Key)));
                         
                         progress = baseProgress + (i * 30 / textCount);
                         loadingForm.Invoke((Action)(() => loadingForm.UpdateProgress(progress)));
+                        i++;
                     }
 
                     _parent.Invoke((Action)(() =>

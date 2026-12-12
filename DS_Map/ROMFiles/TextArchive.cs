@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows.Forms;
 using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
 
 namespace DSPRE.ROMFiles
 {
@@ -17,6 +18,7 @@ namespace DSPRE.ROMFiles
         #region Fields
 
         public int ID { get;}
+        public string Item {get;}
         public List<string> messages;
         private UInt16 key = 0;
 
@@ -39,6 +41,21 @@ namespace DSPRE.ROMFiles
             
             ReadMessages(jsonPath, binPath);
 
+        }
+
+        public TextArchive(string item, DecompInfo decompInfo, List<string> msg = null)
+        {
+            this.Item = item;
+
+            if (msg != null)
+            {
+                messages = msg;
+                return;
+            }
+
+            string jsonPath = GetFilePath(item, decompInfo);
+            
+            ReadMessages(jsonPath, decompInfo);
         }
 
 
@@ -67,6 +84,19 @@ namespace DSPRE.ROMFiles
                 messages = new List<string> { "" };
                 return;
             }
+        }
+
+        private void ReadMessages(string jsonPath, DecompInfo decompInfo)
+        {
+            if (TryReadJsonFile(jsonPath))
+            {
+                return;
+            }
+        }
+
+        public static string GetFilePath(string item, DecompInfo decompInfo)
+        {
+            return Path.Combine(decompInfo.ResourceFolderName, "text", item);
         }
 
         public static (string binPath, string jsonPath) GetFilePaths(int ID)
@@ -350,7 +380,7 @@ namespace DSPRE.ROMFiles
                 {
                     if (line.ValueKind == JsonValueKind.String)
                     {
-                        lines.Add(line.GetString() ?? "");
+                        lines.Add(line.GetString().Replace("\n", " ").Replace("\r", " ") ?? "");
                     }
                 }
                 return string.Join("", lines);

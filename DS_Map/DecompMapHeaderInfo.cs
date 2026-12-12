@@ -38,6 +38,9 @@ namespace DSPRE
         public bool IsEscapeRopeAllowed {get; set;}
         public bool IsFlyAllowed {get; set;}
         public string HeaderDataPath {get; set;}
+        public string ScriptPath {get; set;}
+        public string EventsPath {get; set;}
+        public string EncountersPath {get; set;}
 
         public DecompMapHeaderInfo(
             string headerId,
@@ -57,7 +60,10 @@ namespace DSPRE
             bool isRunningAllowed,
             bool isEscapeRopeAllowed,
             bool isFlyAllowed,
-            string headerDataPath
+            string headerDataPath,
+            string scriptPath,
+            string eventsPath,
+            string encountersPath
         )
         {
             HeaderId = headerId;
@@ -78,6 +84,9 @@ namespace DSPRE
             IsEscapeRopeAllowed = isEscapeRopeAllowed;
             IsFlyAllowed = isFlyAllowed;
             HeaderDataPath = headerDataPath;
+            ScriptPath = scriptPath;
+            EventsPath = eventsPath;
+            EncountersPath = encountersPath;
         }
 
         public static DecompMapHeaderInfo FromJson(string directory, string fileName)
@@ -88,6 +97,13 @@ namespace DSPRE
                 string jsonText = File.ReadAllText(headerPath);
                 AppLogger.Info("Read JSON: " + jsonText);
                 JsonElement item = JsonDocument.Parse(jsonText).RootElement;
+                string scriptPath = Path.Combine(directory, "scripts.s");
+                string eventsPath = Path.Combine(directory, "events.json");
+                string encountersPath = Path.Combine(directory, "encounters.json");
+                if (!File.Exists(encountersPath))
+                {
+                    encountersPath = null;
+                }
 
                 DecompMapHeaderInfo header = new DecompMapHeaderInfo(
                         "MAP_HEADER_" + fileName.ToUpper(),
@@ -107,7 +123,10 @@ namespace DSPRE
                         item.GetProperty("isRunningAllowed").Deserialize<bool>(),
                         item.GetProperty("isEscapeRopeAllowed").Deserialize<bool>(),
                         item.GetProperty("isFlyAllowed").Deserialize<bool>(),
-                        directory
+                        directory,
+                        scriptPath,
+                        eventsPath,
+                        encountersPath
                 );
                 return header;
 
@@ -132,7 +151,8 @@ namespace DSPRE
 
         public override string ToString()
         {
-            return $"Header ID: {HeaderId}\n" +
+            return "\n" + 
+                $"Header ID: {HeaderId}\n" +
                 $"Area Data ID: {AreaDataId}\n" +
                 $"Location Name: {LocationName}\n" +
                 $"Text Bank: {TextBank}\n" +
@@ -148,7 +168,10 @@ namespace DSPRE
                 $"Running Allowed: {IsRunningAllowed}\n" +
                 $"Escape Rope Allowed: {IsEscapeRopeAllowed}\n" +
                 $"Fly Allowed: {IsFlyAllowed}\n" +
-                $"Header Data Path: {HeaderDataPath}";
+                $"Header Data Path: {HeaderDataPath}\n" +
+                $"Script File Path {ScriptPath}\n" +
+                $"Events File Path {EventsPath}\n" +
+                $"Encounters File Path {EncountersPath}";
         }
     }
 }

@@ -11,7 +11,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using static DSPRE.DecompInfo;
+using static DSPRE.RomInfo;
 using System.Threading.Tasks;
+using static DSPRE.DecompScriptData;
 using System.Windows.Forms;
 namespace DSPRE.Editors
 {
@@ -32,14 +35,14 @@ namespace DSPRE.Editors
 
         #region IEditorWithUnsavedChanges Implementation
         public bool HasUnsavedChanges => scriptsDirty || functionsDirty || actionsDirty;
-        public string UnsavedChangesDescription => $"Script Editor (File {currentScriptFile?.fileID})";
+        public string UnsavedChangesDescription => $"Script Editor (File {currentScriptFile?.FilePath})";
         public void SaveChanges() => SaveScriptFile(ScriptTextArea, showMessage: false);
         public void DiscardChanges() => ScriptEditorSetClean();
         #endregion
         private string cmdKeyWords = "";
         private string secondaryKeyWords = "";
         private string altCaseKeywords = "";
-        private ScriptFile currentScriptFile;
+        private DecompScriptData currentScriptFile;
         MainProgram _parent;
         private FileSystemWatcher scriptFileWatcher;
         /// <summary>
@@ -108,7 +111,7 @@ namespace DSPRE.Editors
             /* Extract essential NARCs sub-archives*/
             Helpers.statusLabelMessage("Setting up Script Editor...");
             Update();
-            DSUtils.TryUnpackNarcs(new List<RomInfo.DirNames> { RomInfo.DirNames.scripts }); //12 = scripts Narc Dir
+            /*DSUtils.TryUnpackNarcs(new List<RomInfo.DirNames> { RomInfo.DirNames.scripts }); //12 = scripts Narc Dir
 
             if (Resources.ScriptDatabase.pokemonNames.Count == 0)
             {
@@ -119,16 +122,17 @@ namespace DSPRE.Editors
                 Resources.ScriptDatabase.InitializeItemNames();
                 Resources.ScriptDatabase.InitializeMoveNames();
                 Resources.ScriptDatabase.InitializeTrainerNames();
-            }
+            }*/
 
             SetupScriptEditorTextAreas();
 
             // Must run before the export: a database change wipes expanded/scripts, which holds the copies used to repair.
-            ROMFiles.ScriptFile.HealDamagedScriptsAndReport(parent.levelScriptFileIDs);
+            //ROMFiles.ScriptFile.HealDamagedScriptsAndReport(parent.levelScriptFileIDs);
 
             // Export scripts on first open with progress dialog, same as text archives
-            int scriptCount = Filesystem.GetScriptCount();
-            using (var loadingForm = new LoadingForm(scriptCount, "Loading script files..."))
+            //int scriptCount = Filesystem.GetScriptCount();
+            int scriptCount = _parent.decompInfo.ScriptBank.Values.Count;
+            /*using (var loadingForm = new LoadingForm(scriptCount, "Loading script files..."))
             {
                 loadingForm.Shown += (s, e) =>
                 {
@@ -157,7 +161,7 @@ namespace DSPRE.Editors
                 {
                     HandleInvalidScriptCommands(invalidCommands);
                 }
-            }
+            }*/
 
             populate_selectScriptFileComboBox(0);
             UpdateScriptNumberCheckBox((NumberStyles)SettingsManager.Settings.scriptEditorFormatPreference);
@@ -295,7 +299,7 @@ namespace DSPRE.Editors
         public void OpenScriptEditor(MainProgram parent, int scriptFileID)
         {
             // TODO: temporary until DSPRE has proper rotom script editor integration.
-            if (RomInfo.hasRotomProject)
+            /*if (RomInfo.hasRotomProject)
             {
                 MessageBox.Show(
                     $"The DSPRE script editor is disabled for this project while rotom support is WIP, scripts are managed by Rotom.\n\n" +
@@ -305,7 +309,7 @@ namespace DSPRE.Editors
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
                 return;
-            }
+            }*/
 
             SetupScriptEditor(parent);
 
@@ -330,7 +334,7 @@ namespace DSPRE.Editors
         public void OpenScriptEditorAndNavigate(MainProgram parent, int scriptFileID, int scriptNumber)
         {
             // TODO: temporary until DSPRE has proper rotom script editor integration.
-            if (RomInfo.hasRotomProject)
+            /*if (RomInfo.hasRotomProject)
             {
                 MessageBox.Show(
                     $"The DSPRE script editor is disabled for this project while rotom support is WIP, scripts are managed by Rotom.\n\n" +
@@ -340,7 +344,7 @@ namespace DSPRE.Editors
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
                 return;
-            }
+            }*/
 
             OpenScriptEditor(parent, scriptFileID);
 
@@ -354,7 +358,7 @@ namespace DSPRE.Editors
         /// <param name="scriptNumber">The script number to navigate to (1-based)</param>
         public void NavigateToScript(int scriptNumber)
         {
-            if (currentScriptFile == null || currentScriptFile.isLevelScript)
+            if (currentScriptFile == null || currentScriptFile.IsLevelScript)
                 return;
 
             // Select the Scripts tab
@@ -370,7 +374,7 @@ namespace DSPRE.Editors
         private void SetupScriptEditorTextAreas()
         {
             //PREPARE SCRIPT EDITOR KEYWORDS
-            cmdKeyWords = String.Join(" ", RomInfo.ScriptCommandNamesDict.Values) +
+            /*cmdKeyWords = String.Join(" ", RomInfo.ScriptCommandNamesDict.Values) +
                             " " + String.Join(" ", ScriptDatabase.movementsDict.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.Name).Values);
             secondaryKeyWords = String.Join(" ", RomInfo.ScriptComparisonOperatorsDict.Values) +
                                 " " + String.Join(" ", ScriptDatabase.specialOverworlds.Values) +
@@ -387,7 +391,11 @@ namespace DSPRE.Editors
                                 " " + Overworld.MovementCodeKW;
 
             altCaseKeywords += " " + cmdKeyWords.ToUpper() + " " + cmdKeyWords.ToLower();
-            altCaseKeywords += " " + secondaryKeyWords.ToUpper() + " " + secondaryKeyWords.ToLower();
+            altCaseKeywords += " " + secondaryKeyWords.ToUpper() + " " + secondaryKeyWords.ToLower();*/
+
+            cmdKeyWords = "";
+            secondaryKeyWords = "";
+            altCaseKeywords = "";
 
             // CREATE CONTROLS
             ScriptTextArea = new Scintilla();
@@ -398,7 +406,7 @@ namespace DSPRE.Editors
             FunctionTextArea = new Scintilla();
             functionSearchManager = new SearchManager(EditorPanels.MainProgram, FunctionTextArea, panelFindFunctionTextBox, PanelSearchFunctions);
             scintillaFunctionsPanel.Controls.Clear();
-            scintillaFunctionsPanel.Controls.Add(FunctionTextArea);
+            //scintillaFunctionsPanel.Controls.Add(FunctionTextArea);
 
             ActionTextArea = new Scintilla();
             actionSearchManager = new SearchManager(EditorPanels.MainProgram, ActionTextArea, panelFindActionTextBox, PanelSearchActions);
@@ -580,10 +588,10 @@ namespace DSPRE.Editors
         /// </summary>
         private int? GetTextArchiveIdForCurrentScript()
         {
-            if (currentScriptFile == null)
+            /*if (currentScriptFile == null)
                 return null;
 
-            ushort scriptFileId = (ushort)currentScriptFile.fileID;
+            ushort scriptFileId = (ushort)currentScriptFile.FilePath;
 
             // Check if we have a mapping from script to headers
             if (_parent?.scriptToHeaders != null && _parent.scriptToHeaders.TryGetValue(scriptFileId, out var headerIds))
@@ -598,7 +606,8 @@ namespace DSPRE.Editors
 
             // Fallback: Build mapping on-the-fly if not available
             // This is slower but ensures we always try to find a match
-            return FindTextArchiveForScript(scriptFileId);
+            return FindTextArchiveForScript(scriptFileId);*/
+            return _parent.decompInfo.ScriptBank.Keys.ToList().IndexOf(currentScriptFile.FilePath);
         }
 
         /// <summary>
@@ -630,12 +639,11 @@ namespace DSPRE.Editors
         private void populate_selectScriptFileComboBox(int selectedIndex = 0)
         {
             selectScriptFileComboBox.Items.Clear();
-            int scriptCount = Filesystem.GetScriptCount();
-            for (int i = 0; i < scriptCount; i++)
+            foreach (string scriptPath in _parent.decompInfo.ScriptBank.Keys)
             {
                 // ScriptFile currentScriptFile = new ScriptFile(i, true, true);
                 // selectScriptFileComboBox.Items.Add(currentScriptFile);
-                selectScriptFileComboBox.Items.Add($"Script File {i}");
+                selectScriptFileComboBox.Items.Add(scriptPath);
             }
             selectScriptFileComboBox.SelectedIndex = selectedIndex;
         }
@@ -829,9 +837,9 @@ namespace DSPRE.Editors
         private void SaveScriptFile(Scintilla textArea, bool showMessage)
         {
             /* Create new ScriptFile object using the values in the script editor */
-            int fileID = currentScriptFile.fileID;
+            int fileID = _parent.decompInfo.ScriptBank.Keys.ToList().IndexOf(currentScriptFile.FilePath);
 
-            if (currentScriptFile.parseFailedDueToInvalidCommand)
+            /*if (currentScriptFile.parseFailedDueToInvalidCommand)
             {
                 MessageBox.Show(
                     "This script file could not be fully parsed due to unrecognized commands and is READ-ONLY.\n\n" +
@@ -842,27 +850,33 @@ namespace DSPRE.Editors
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
-            }
+            }*/
 
             ScriptTextArea.ReadOnly = true;
             FunctionTextArea.ReadOnly = true;
             ActionTextArea.ReadOnly = true;
 
-            ScriptFile userEdited = new ScriptFile(
+            /*ScriptFile userEdited = new ScriptFile(
               scriptLines: ScriptTextArea.Lines.ToStringsList(trim: true),
               functionLines: FunctionTextArea.Lines.ToStringsList(trim: true),
               actionLines: ActionTextArea.Lines.ToStringsList(trim: true),
               fileID
+            );*/
+
+            DecompScriptData userEdited = new DecompScriptData(
+                ScriptTextArea.Text,
+                currentScriptFile.FilePath,
+                currentScriptFile.IsLevelScript
             );
 
-            if (userEdited.hasNoScripts)
+            if (userEdited.hasNoScripts())
             {
                 MessageBox.Show("This " + nameof(ScriptFile) + " couldn't be saved. A minimum of one script is required.", "Can't save", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             //check if ScriptFile instance was created successfully
-            if (userEdited.SaveToFileDefaultDir(fileID, showMessage))
+            if (userEdited.SaveToFileDefaultDir())
             {
                 currentScriptFile = userEdited;
                 ScriptEditorSetClean();
@@ -1077,15 +1091,16 @@ namespace DSPRE.Editors
                 {
                     Helpers.DisableHandlers();
                     // selectScriptFileComboBox.SelectedItem = currentScriptFile;
-                    selectScriptFileComboBox.SelectedIndex = (int)currentScriptFile.fileID;
+                    selectScriptFileComboBox.SelectedIndex = _parent.decompInfo.ScriptBank.Keys.ToList().IndexOf(currentScriptFile.FilePath);
                     Helpers.EnableHandlers();
                     return false;
                 }
             }
             Helpers.DisableHandlers();
 
-            ScriptFile lastScriptFile = currentScriptFile;
+            DecompScriptData lastScriptFile = currentScriptFile;
             int fileID = selectScriptFileComboBox.SelectedIndex;
+            string scriptPath = _parent.decompInfo.ScriptBank.Keys.ElementAt(fileID);
 
             // Set ReadOnly to false before clearing, in case previous script was corrupted
             ScriptTextArea.ReadOnly = false;
@@ -1100,17 +1115,19 @@ namespace DSPRE.Editors
             functionsNavListbox.Items.Clear();
             actionsNavListbox.Items.Clear();
 
-            currentScriptFile = new ScriptFile(fileID);
+            currentScriptFile = new DecompScriptData(scriptPath, _parent.decompInfo.ResourceFolderName);
+
+
 
             //prevent buttons from flickering when the combobox selection changes
             bool typeChanged = true;
             if (lastScriptFile != null)
             {
-                typeChanged = lastScriptFile.isLevelScript != currentScriptFile.isLevelScript;
+                typeChanged = lastScriptFile.IsLevelScript != currentScriptFile.IsLevelScript;
             }
             if (typeChanged)
             {
-                if (currentScriptFile.isLevelScript)
+                if (currentScriptFile.IsLevelScript)
                 {
                     importScriptFileButton.Location = initial_importScriptFileButton_location;
                     exportScriptFileButton.Location = initial_exportScriptFileButton_location;
@@ -1138,16 +1155,16 @@ namespace DSPRE.Editors
                 }
             }
 
-            if (!currentScriptFile.isLevelScript)
+            if (!currentScriptFile.IsLevelScript)
             {
-                displayScriptFile(ScriptFile.ContainerTypes.Script, currentScriptFile.allScripts, scriptsNavListbox, ScriptTextArea);
-                displayScriptFile(ScriptFile.ContainerTypes.Function, currentScriptFile.allFunctions, functionsNavListbox, FunctionTextArea);
-                displayScriptFileActions(ScriptFile.ContainerTypes.Action, currentScriptFile.allActions, actionsNavListbox, ActionTextArea);
+                displayScriptFile(ScriptFile.ContainerTypes.Script, currentScriptFile, scriptsNavListbox, ScriptTextArea);
+                //displayScriptFile(ScriptFile.ContainerTypes.Function, currentScriptFile.allFunctions, functionsNavListbox, FunctionTextArea);
+                //displayScriptFileActions(ScriptFile.ContainerTypes.Action, currentScriptFile.allActions, actionsNavListbox, ActionTextArea);
 
-                if (currentScriptFile.headerDamaged)
+                /*if (currentScriptFile.headerDamaged)
                 {
                     MessageBox.Show(
-                        $"Script file {currentScriptFile.fileID:D4} is damaged and DSPRE has no copy to repair it from.\nRestore it from a backup.",
+                        $"Script file {currentScriptFile.FilePath} is damaged and DSPRE has no copy to repair it from.\nRestore it from a backup.",
                         "Damaged Script File",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
@@ -1159,7 +1176,7 @@ namespace DSPRE.Editors
                 else if (currentScriptFile.parseFailedDueToInvalidCommand)
                 {
                     MessageBox.Show(
-                        $"Warning: Script file {currentScriptFile.fileID:D4} could not be fully parsed due to unrecognized script commands.\n\n" +
+                        $"Warning: Script file {currentScriptFile.FilePath} could not be fully parsed due to unrecognized script commands.\n\n" +
                         "The script shown below is INCOMPLETE and may be missing commands at the end.\n" +
                         "This script is READ-ONLY to prevent data loss.\n\n" +
                         "To fix this, load a custom script command database that includes all commands used in this script, modify your existing one to account for changes you made or try to restore this script file if it is corrupted.",
@@ -1176,13 +1193,16 @@ namespace DSPRE.Editors
                     ScriptTextArea.ReadOnly = false;
                     FunctionTextArea.ReadOnly = false;
                     ActionTextArea.ReadOnly = false;
-                }
+                }*/
+                ScriptTextArea.ReadOnly = false;
+                FunctionTextArea.ReadOnly = false;
+                ActionTextArea.ReadOnly = false;
             }
             else
             {
                 // Left blank, level script files look like scripts that were wiped.
                 ScriptTextArea.Text =
-                    $"// Script file {currentScriptFile.fileID:D4} is a level script file." + Environment.NewLine +
+                    $"// Script file {currentScriptFile.FilePath} is a level script file." + Environment.NewLine +
                     "// It only picks which scripts run when the map loads, so it has no script code to show here." + Environment.NewLine +
                     "// Use \"View level script\" to edit it in the Level Script Editor.";
                 ScriptTextArea.ReadOnly = true;
@@ -1199,20 +1219,20 @@ namespace DSPRE.Editors
             return true;
         }
 
-        static void displayScriptFile(ScriptFile.ContainerTypes containerType, List<ScriptCommandContainer> commandList, ListBox navListBox, Scintilla textArea)
+        static void displayScriptFile(ScriptFile.ContainerTypes containerType, DecompScriptData currentScript, ListBox navListBox, Scintilla textArea)
         {
-            string buffer = "";
-            /* Add commands */
+            /*string buffer = "";
+            / Add commands /
             for (int i = 0; i < commandList.Count; i++)
             {
                 ScriptCommandContainer scriptCommandContainer = commandList[i];
 
-                /* Write header */
+                / Write header /
                 string header = containerType + " " + scriptCommandContainer.manualUserID;
                 buffer += header + ':' + Environment.NewLine;
                 navListBox.Items.Add(header);
 
-                /* If current command is identical to another, print UseScript instead of commands */
+                / If current command is identical to another, print UseScript instead of commands /
                 if (scriptCommandContainer.usedScriptID < 0)
                 {
                     if (scriptCommandContainer.commands != null)
@@ -1236,7 +1256,13 @@ namespace DSPRE.Editors
 
                 textArea.AppendText(buffer + Environment.NewLine);
                 buffer = "";
+            }*/
+            string[] lines = currentScript.Lines();
+            foreach (string line in lines)
+            {
+                textArea.AppendText(line + Environment.NewLine);
             }
+            
         }
 
         static void displayScriptFileActions(ScriptFile.ContainerTypes containerType, List<ScriptActionContainer> commandList, ListBox navListBox, Scintilla textArea)
@@ -1327,9 +1353,11 @@ namespace DSPRE.Editors
 
         public int AddScriptFile()
         {
-            /* Add new event file to event folder */
+            /*add new event file to event folder 
             int fileID = selectScriptFileComboBox.Items.Count;
+            string filePath = selectScriptFileComboBox.Items[fileID];
 
+            
             ScriptFile scriptFile = new ScriptFile(
               scriptLines: new Scintilla { Text = "Script 1:\nEnd" }.Lines.ToStringsList(trim: true),
               functionLines: null,
@@ -1337,16 +1365,20 @@ namespace DSPRE.Editors
               fileID
             );
 
+            DecompScriptData scriptFile = 
+
             //check if ScriptFile instance was created successfully
             if (scriptFile.SaveToFileDefaultDir(fileID, showSuccessMessage: false))
             {
-                /* Update ComboBox and select new file */
+                / Update ComboBox and select new file /
                 selectScriptFileComboBox.Items.Add(scriptFile);
-                /* Refresh Level Script Editor to prevent desync */
+                / Refresh Level Script Editor to prevent desync /
                 EditorPanels.levelScriptEditor.populate_selectScriptFileComboBox();
             }
 
-            return fileID;
+            return fileID;*/
+            AppLogger.Info("This function is not yet implemented.");
+            return 0;
         }
 
         private void addScriptFileButton_Click(object sender, EventArgs e)
@@ -1477,7 +1509,7 @@ namespace DSPRE.Editors
                 return;
             }
 
-            if (currentScriptFile.parseFailedDueToInvalidCommand)
+            /*if (currentScriptFile.parseFailedDueToInvalidCommand)
             {
                 MessageBox.Show(
                     "This script file could not be fully parsed due to unrecognized commands and is READ-ONLY.\n\n" +
@@ -1499,7 +1531,9 @@ namespace DSPRE.Editors
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 return;
-            }
+            }*/
+
+            string path = currentScriptFile.FilePath;
 
             try
             {
@@ -1541,14 +1575,14 @@ namespace DSPRE.Editors
                     return;
                 }
 
-                string scriptsFolder = Path.GetDirectoryName(txtPath);
+                //string scriptsFolder = Path.GetDirectoryName(path);
 
                 var startInfo = new System.Diagnostics.ProcessStartInfo
                 {
                     FileName = isWindows ? "cmd.exe" : "/bin/sh",
                     Arguments = isWindows
-                        ? $"/c code \"{scriptsFolder}\" \"{txtPath}\""
-                        : $"-c \"code '{scriptsFolder}' '{txtPath}'\"",
+                        ? $"/c code \"{path}\""
+                        : $"-c \"code '{path}'\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
@@ -1576,10 +1610,12 @@ namespace DSPRE.Editors
             }
 
             // Only watch if we have a current script file and it's not a level script
-            if (currentScriptFile == null || currentScriptFile.isLevelScript)
+            if (currentScriptFile == null || currentScriptFile.IsLevelScript)
                 return;
 
-            var (binPath, txtPath) = ScriptFile.GetFilePaths((int)currentScriptFile.fileID);
+            //var (binPath, txtPath) = ScriptFile.GetFilePaths((int)currentScriptFile.FilePath);
+
+            string txtPath = currentScriptFile.FilePath;
 
             if (!File.Exists(txtPath))
                 return;
@@ -1638,7 +1674,7 @@ namespace DSPRE.Editors
                 if (scriptsDirty || functionsDirty || actionsDirty)
                 {
                     DialogResult result = MessageBox.Show(
-                        $"Script file {currentScriptFile.fileID:D4} has been modified externally.\n\n" +
+                        $"Script file {currentScriptFile.FilePath} has been modified externally.\n\n" +
                         "You have unsaved changes in the editor. Do you want to reload from disk and lose your changes?",
                         "File Changed Externally",
                         MessageBoxButtons.YesNo,
@@ -1846,36 +1882,32 @@ namespace DSPRE.Editors
         /// Only works if plaintext exists and is newer than binary.
         /// Returns true if successful, false if parsing is needed.
         /// </summary>
-        private bool TryLoadPlaintextDirect(int fileID, out bool isLevelScript)
+        private bool TryLoadPlaintextDirect(int fileID, out bool IsLevelScript)
         {
-            isLevelScript = false;
+            IsLevelScript = false;
 
-            var (binPath, txtPath) = ScriptFile.GetFilePaths(fileID);
+            string scriptPath = _parent.decompInfo.ScriptBank.Keys.ElementAt(fileID);
 
-            if (!File.Exists(txtPath))
+            if (!File.Exists(scriptPath))
             {
                 return false;
             }
 
-            if (File.Exists(binPath) && File.GetLastWriteTimeUtc(txtPath) < File.GetLastWriteTimeUtc(binPath))
-            {
-                return false;
-            }
 
             try
             {
-                string content = File.ReadAllText(txtPath);
-                if (!LoadPlaintextIntoEditor(content, true, out isLevelScript))
+                string content = File.ReadAllText(scriptPath);
+                if (!LoadPlaintextIntoEditor(content, true, out IsLevelScript))
                 {
                     return false;
                 }
 
-                AppLogger.Info($"Script file {fileID:D4} loaded directly from plaintext (fast path)");
+                AppLogger.Info($"Script file {scriptPath} loaded directly from plaintext (fast path)");
                 return true;
             }
             catch (Exception ex)
             {
-                AppLogger.Error($"Fast plaintext loading failed for {fileID:D4}: {ex.Message}");
+                AppLogger.Error($"Fast plaintext loading failed for {scriptPath}: {ex.Message}");
                 return false;
             }
         }
@@ -1886,13 +1918,13 @@ namespace DSPRE.Editors
         /// </summary>
         /// <param name="content">The plaintext file content</param>
         /// <param name="populateNavLists">Whether to populate navigation lists (true for load, false for import that's followed by reload)</param>
-        /// <param name="isLevelScript">Output: whether this is a level script</param>
+        /// <param name="IsLevelScript">Output: whether this is a level script</param>
         /// <returns>True if successful, false if format is invalid</returns>
-        private bool LoadPlaintextIntoEditor(string content, bool populateNavLists, out bool isLevelScript)
+        private bool LoadPlaintextIntoEditor(string content, bool populateNavLists, out bool IsLevelScript)
         {
-            isLevelScript = false;
+            IsLevelScript = false;
 
-            const string SCRIPTS_HEADER = "//===== SCRIPTS =====//";
+            /*const string SCRIPTS_HEADER = "//===== SCRIPTS =====//";
             const string FUNCTIONS_HEADER = "//===== FUNCTIONS =====//";
             const string ACTIONS_HEADER = "//===== ACTIONS =====//";
 
@@ -1903,13 +1935,16 @@ namespace DSPRE.Editors
             if (scriptsStart == -1 || functionsStart == -1 || actionsStart == -1)
             {
                 return false; // Invalid format
-            }
+            }*/
 
-            string scriptsSection = content.Substring(
+            
+
+            /*string scriptsSection = content.Substring(
                 scriptsStart + SCRIPTS_HEADER.Length,
                 functionsStart - scriptsStart - SCRIPTS_HEADER.Length
             ).Trim();
-
+            
+            
             string functionsSection = content.Substring(
                 functionsStart + FUNCTIONS_HEADER.Length,
                 actionsStart - functionsStart - FUNCTIONS_HEADER.Length
@@ -1918,19 +1953,22 @@ namespace DSPRE.Editors
             string actionsSection = content.Substring(
                 actionsStart + ACTIONS_HEADER.Length
             ).Trim();
+            */
 
+
+            string scriptsSection = content.Trim();
             ScriptTextArea.Text = scriptsSection;
-            FunctionTextArea.Text = functionsSection;
-            ActionTextArea.Text = actionsSection;
+            //FunctionTextArea.Text = functionsSection;
+            //ActionTextArea.Text = actionsSection;
 
             if (populateNavLists)
             {
                 PopulateNavListFromText(scriptsSection, scriptsNavListbox, "Script");
-                PopulateNavListFromText(functionsSection, functionsNavListbox, "Function");
-                PopulateNavListFromText(actionsSection, actionsNavListbox, "Action");
+                //PopulateNavListFromText(functionsSection, functionsNavListbox, "Function");
+                //PopulateNavListFromText(actionsSection, actionsNavListbox, "Action");
             }
 
-            isLevelScript = string.IsNullOrWhiteSpace(scriptsSection) || !scriptsSection.Contains("Script ");
+            IsLevelScript = string.IsNullOrWhiteSpace(scriptsSection) || !scriptsSection.Contains("Script ");
 
             return true;
         }

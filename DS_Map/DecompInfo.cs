@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -15,7 +16,14 @@ using static DSPRE.DecompMapMatrix;
 using static DSPRE.DecompMapHeaderInfo;
 using static DSPRE.DecompHeaderDataIndices;
 using static DSPRE.DecompMapDataIndices;
+using static DSPRE.StringOrListConverter;
 using static DSPRE.DecompAreaData;
+using static DSPRE.DecompScriptData;
+using static DSPRE.DecompEventContainer;
+using static DSPRE.DecompBGEvent;
+using static DSPRE.DecompCoordEvent;
+using static DSPRE.DecompObjectEvent;
+using static DSPRE.DecompWarpEvent;
 using Path = System.IO.Path;
 
 
@@ -46,6 +54,14 @@ namespace DSPRE
 
         public Dictionary<string, DecompAreaData> AreaDataMap {get; set;}
 
+        public Dictionary<string, List<DecompTextData>> TextBank {get; set;}
+
+        public Dictionary<string, DecompScriptData> ScriptBank {get; set;}
+
+        public Dictionary<string, DecompEventContainer> EventBank {get; set;}
+
+        
+
         public DecompInfo(string generatedFolderName, string includeFolderName, string resourceFolderName, string srcFolderName, string dspdeDataFolderName)
         {
             this.GeneratedFolderName = generatedFolderName;
@@ -54,12 +70,13 @@ namespace DSPRE
             this.SrcFolderName = srcFolderName;
             this.MapsFolderName = Path.Combine(ResourceFolderName, "field", "maps");
             this.DSPDEDataFolderName = dspdeDataFolderName;
-            this.HeaderMap = getHeaderDataMap();
+            (this.HeaderMap, this.ScriptBank, this.EventBank) = getHeaderDataMap();
             this.HeaderDataIndices = DecompHeaderDataIndices.CreateIndex(resourceFolderName, generatedFolderName, dspdeDataFolderName);
             this.AreaDataMap = getAreaDataMap();
             this.MapDataIndices = DecompMapDataIndices.CreateIndex(resourceFolderName);
-
             this.Matrices = getMatrices();
+            this.TextBank = getTextDataMap();
+
             AppLogger.Info("GeneratedFolderName: " + GeneratedFolderName);
             AppLogger.Info("IncludeFolderName: " + IncludeFolderName);
             AppLogger.Info("ResourceFolderName: " + ResourceFolderName);
@@ -90,6 +107,21 @@ namespace DSPRE
 
             AppLogger.Info($"Header Indices: {HeaderDataIndices.ToString()}");
             AppLogger.Info($"Map Indices: {MapDataIndices.ToString()}");
+
+            foreach (KeyValuePair<string, List<DecompTextData>> entry in TextBank)
+            {
+                AppLogger.Info($"Text Bank ID: {entry.Key}\nAssociated Value {entry.Value}");
+            }
+
+            foreach (KeyValuePair<string, DecompScriptData> entry in ScriptBank)
+            {
+                AppLogger.Info($"Script Bank ID: {entry.Key}\nAssociated Value {entry.Value}");
+            }
+
+            foreach (KeyValuePair<string, DecompEventContainer> entry in EventBank)
+            {
+                AppLogger.Info($"Event Bank ID: {entry.Key}\nAssociated Value {entry.Value}");
+            }
         }
 
         private List<DecompMapMatrix> getMatrices()
@@ -166,22 +198,54 @@ namespace DSPRE
             MapCellsColorDictionary = PokeDatabase.System.MatrixCellColors.DPPtmatrixColorsDict;
         }
 
-        public Dictionary<string, DecompMapHeaderInfo> getHeaderDataMap()
+
+        // TODO: Add events and scripts to this, either as part of headerInfo or as separate maps.
+        // Leaning towards adding them to DecompMapHeaderInfo. 
+        public (Dictionary<string, DecompMapHeaderInfo> headerDict, Dictionary<string, DecompScriptData> scriptDict, Dictionary<string, DecompEventContainer> eventDict) getHeaderDataMap()
         {
             try
             {
-
+                
                 string[] headerFolders = Directory.GetDirectories(MapsFolderName);
                 AppLogger.Info($"Header folders: {headerFolders}");
                 Dictionary<string, DecompMapHeaderInfo> dictionary = new Dictionary<string, DecompMapHeaderInfo>();
+                Dictionary<string, DecompScriptData> scriptDictionary = new Dictionary<string, DecompScriptData>();
+                Dictionary<string, DecompEventContainer> eventDictionary = new Dictionary<string, DecompEventContainer>();
                 foreach (string folderPath in headerFolders)
                 {
                     string folderName = Path.GetFileName(folderPath);
                     DecompMapHeaderInfo header = DecompMapHeaderInfo.FromJson(folderPath, folderName);
                     AppLogger.Info($"Attempting to add {folderName}...");
                     dictionary.Add("MAP_HEADER_" + folderName.ToUpper(), header);
+
+
+                    string initScriptPath = Path.Combine(folderPath, "init.s");
+                    if (File.Exists(initScriptPath))
+                    {
+                        string initLines = File.ReadAllText(initScriptPath);
+                        DecompScriptData init = new DecompScriptData(initLines, initScriptPath, false);
+                        scriptDictionary.Add(initScriptPath, init); 
+                    }
+
+                    string scriptPath = Path.Combine(folderPath, "scripts.s");
+                    if (File.Exists(scriptPath))
+                    {
+                        string scriptLines = File.ReadAllText(scriptPath);
+                        DecompScriptData script = new DecompScriptData(scriptLines, scriptPath, false);
+                        scriptDictionary.Add(scriptPath, script);
+                    }
+                    
+
+                    string eventsPath = Path.Combine(folderPath, "events.json");
+                    if (File.Exists(eventsPath))
+                    {
+                        string eventJson = File.ReadAllText(eventsPath);
+                        DecompEventContainer eventContainer = DecompEventContainer.FromJson(eventJson);
+                        eventDictionary.Add(eventsPath, eventContainer);
+                    }
+                    // we will create a custom dataclass.
                 }
-                return dictionary;
+                return (dictionary, scriptDictionary, eventDictionary);
             } catch (UnauthorizedAccessException)
             {
                 throw new UnauthorizedAccessException("Unable to read maps directory. Please give access to it");
@@ -210,6 +274,33 @@ namespace DSPRE
                 throw new UnauthorizedAccessException("Unable to read area data directory. Please give access to it");
             }
         }
+
+        public Dictionary<string, List<DecompTextData>> getTextDataMap()
+        {
+            try
+            {
+                Dictionary<string, List<DecompTextData>> dictionary = new Dictionary<string, List<DecompTextData>>();
+                string textFolderName = Path.Combine(ResourceFolderName, "text");
+                string[] files = Directory.GetFiles(textFolderName);
+                foreach (string textFile in files)
+                {
+                    if (textFile.EndsWith(".json") && !textFile.Equals("location_names.json"))
+                    {
+                        string textPath = Path.Combine(textFolderName, textFile);
+                        AppLogger.Info($"Text path: {textPath}");
+                        List<DecompTextData> data = PopulateJsonVariable<DecompTextData>(textPath);
+                        dictionary.Add(textFile, data);
+                    }
+                }
+                return dictionary;
+            } catch (UnauthorizedAccessException)
+            {
+                MessageBox.Show("Unable to read text bank directory. Please give access to it");
+                throw new UnauthorizedAccessException("Unable to read text bank directory. Please give access to it");
+            }
+        }
+
+
 
         public int GetHeaderCount()
         {
@@ -252,6 +343,33 @@ namespace DSPRE
             return found;
         }
 
+        public static List<T> PopulateJsonVariable<T>(string dataPath) where T : new()
+        {
+            string jsonText = File.ReadAllText(dataPath);
+            List<T> data = new List<T>();
+            using (JsonDocument json = JsonDocument.Parse(jsonText))
+            {
+                foreach (JsonElement item in json.RootElement.GetProperty("messages").EnumerateArray())
+                {
+ 
+                    data.Add(item.Deserialize<T>());
+                }
+            }
+            return data;
+        }
 
+        public int GetTextArchivesCount()
+        {
+            try
+            {
+                string textFolderName = Path.Combine(ResourceFolderName, "text");
+                string[] files = Directory.GetFiles(textFolderName);
+                return files.Length;
+            } catch (IOException e)
+            {
+                AppLogger.Error(e.ToString());
+                return 0;
+            }
+        }
     }
 }

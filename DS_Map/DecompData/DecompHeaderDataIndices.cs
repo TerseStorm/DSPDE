@@ -10,7 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using System.Xaml;
-using static DSPRE.RomInfo;
+using static DSPRE.DecompInfo;
 using static DSPRE.DecompMapMatrix;
 using static DSPRE.DecompMapHeaderInfo;
 using static DSPRE.DecompLocationNameData;
@@ -76,7 +76,7 @@ namespace DSPRE
 
             // root/res/text/location_names.json
             string locationNamePath = Path.Combine(resourceFolderName, "text", "location_names.json");
-            List<DecompLocationNameData> locationNames = PopulateJsonVariable<DecompLocationNameData>(locationNamePath);
+            List<DecompLocationNameData> locationNames = DecompInfo.PopulateJsonVariable<DecompLocationNameData>(locationNamePath);
 
             string textBankListPath = Path.Combine(generatedFolderName, "text_banks.txt");
             string battleBackgroundsPath = Path.Combine(dspdeFolderName, "BattleBackgrounds.txt");
@@ -116,21 +116,7 @@ namespace DSPRE
             return new List<string>(File.ReadAllLines(dataPath));
         }
 
-        public static List<T> PopulateJsonVariable<T>(string dataPath) where T : new()
-        {
-            string jsonText = File.ReadAllText(dataPath);
-            List<T> data = new List<T>();
-            using (JsonDocument json = JsonDocument.Parse(jsonText))
-            {
-                foreach (JsonElement item in json.RootElement.GetProperty("messages").EnumerateArray())
-                {
-                    T type = (T)Activator.CreateInstance(typeof(T), item.GetProperty("id").Deserialize<string>(),
-                        item.GetProperty("en_US").Deserialize<string>());
-                    data.Add(type);
-                }
-            }
-            return data;
-        }
+        
 
 
         public override string ToString()
@@ -156,7 +142,7 @@ namespace DSPRE
         {
             for (int i = 0; i < LocationNames.Count; i++)
             {
-                if (LocationNames[i].LocationNameId.Equals(name))
+                if (LocationNames[i].TextId.Equals(name))
                 {
                     return i;
                 }
@@ -169,7 +155,7 @@ namespace DSPRE
             List<string> locationNamesOnly = new List<string>();   
             for (int i = 0; i < LocationNames.Count; i++)
                 {
-                    locationNamesOnly.Add(LocationNames[i].LocationNameText);
+                    locationNamesOnly.Add(LocationNames[i].Text[0]);
                 }   
             return locationNamesOnly;
         }

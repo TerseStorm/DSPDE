@@ -694,7 +694,7 @@ namespace DSPRE.Editors
             }
             */
             
-            currentHeader.LocationName = _parent.decompInfo.HeaderDataIndices.LocationNames[locationNameComboBox.SelectedIndex].LocationNameId;
+            currentHeader.LocationName = _parent.decompInfo.HeaderDataIndices.LocationNames[locationNameComboBox.SelectedIndex].TextId;
         }
         private void matrixUpDown_ValueChanged(object sender, EventArgs e)
         {
